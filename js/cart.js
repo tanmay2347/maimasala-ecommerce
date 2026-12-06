@@ -1,41 +1,71 @@
-// --- Cart Logic, Images, Buy Options & Detail Page ---
+function getActiveCartKey() {
+    try {
+        const isLoggedIn = localStorage.getItem("isUserLoggedIn") === "true";
+        const user = JSON.parse(localStorage.getItem("currentUser"));
+        if (!isLoggedIn || !user) return "cart__guest";
+        const raw = (user.phone || user.email || user.name || "guest")
+            .toString()
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "");
+        return raw ? `cart__${raw}` : "cart__guest";
+    } catch (e) {
+        return "cart__guest";
+    }
+}
+
+function readActiveCart() {
+    try {
+        const data = JSON.parse(localStorage.getItem(getActiveCartKey()));
+        return Array.isArray(data) ? data : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function writeActiveCart(items) {
+    localStorage.setItem(getActiveCartKey(), JSON.stringify(Array.isArray(items) ? items : []));
+}
+
 document.addEventListener("DOMContentLoaded", function () {
     updateCartCount();
 
-    // 1. Add to Cart Button Click Handler
-    const addButtons = document.querySelectorAll(".btn-add");
+    const addButtons = document.querySelectorAll(".btn-add:not(.admin-dynamic-card .btn-add)");
     addButtons.forEach(button => {
         button.addEventListener("click", function () {
             const productName = this.getAttribute("data-name");
-            const productPrice = this.getAttribute("data-price");
-            const productImg = this.getAttribute("data-img");
+            const productPrice = Number(this.getAttribute("data-price")) || 0;
+            const productImg = this.getAttribute("data-img") || "images/logo.png";
 
-            let cart = JSON.parse(localStorage.getItem("cart")) || [];
-            cart.push({ name: productName, price: productPrice, img: productImg });
-            localStorage.setItem("cart", JSON.stringify(cart));
+            const cart = readActiveCart();
+            const existingIdx = cart.findIndex(
+                item => (item.name || "").toLowerCase() === (productName || "").toLowerCase()
+            );
+            if (existingIdx > -1) {
+                cart[existingIdx].qty = (Number(cart[existingIdx].qty) || 1) + 1;
+            } else {
+                cart.push({ name: productName, price: productPrice, qty: 1, image: productImg, img: productImg });
+            }
+            writeActiveCart(cart);
 
             updateCartCount();
             showToast(`${productName} successfully added to cart!`);
         });
     });
 
-    // 2. Render Cart Items if on Cart Page
     renderCartPage();
-
-    // 3. Product Detail Page Data Loader
     loadProductDetail();
 });
 
-// Live Counter Update
 function updateCartCount() {
-    const cart = JSON.parse(localStorage.getItem("cart")) || [];
+    const cart = readActiveCart();
     const cartCountSpan = document.getElementById("cart-count");
     if (cartCountSpan) {
-        cartCountSpan.textContent = cart.length;
+        const totalQty = cart.reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
+        cartCountSpan.textContent = String(totalQty);
     }
 }
 
-// Stylish Toast Popup Function
 function showToast(message) {
     const existingToast = document.querySelector(".toast-notification");
     if (existingToast) existingToast.remove();
@@ -55,14 +85,13 @@ function showToast(message) {
     }, 2500);
 }
 
-// Render Cart Items on cart.html (with Clickable Images/Names & Buy Options)
 function renderCartPage() {
     const cartItemsContainer = document.getElementById("cart-items-container");
     const cartTotalElement = document.getElementById("cart-total");
-    
+
     if (!cartItemsContainer) return;
 
-    let cart = JSON.parse(localStorage.getItem("cart")) || [];
+    const cart = readActiveCart();
 
     if (cart.length === 0) {
         cartItemsContainer.innerHTML = `<p class="empty-cart">Your cart is empty! Add some spices.</p>`;
@@ -74,22 +103,26 @@ function renderCartPage() {
     let total = 0;
 
     cart.forEach((item, index) => {
-        total += Number(item.price);
-        const detailUrl = `product-detail.html?name=${encodeURIComponent(item.name)}&price=${item.price}&img=${encodeURIComponent(item.img || 'images/logo.png')}`;
-        
+        const qty = Number(item.qty) || 1;
+        const price = Number(item.price) || 0;
+        const itemImg = item.image || item.img || "images/logo.png";
+        total += price * qty;
+
+        const detailUrl = `product-detail.html?name=${encodeURIComponent(item.name)}&price=${price}&img=${encodeURIComponent(itemImg)}`;
+
         html += `
             <div class="cart-item">
                 <a href="${detailUrl}">
-                    <img src="${item.img || 'images/logo.png'}" alt="${item.name}" class="cart-item-img">
+                    <img src="${itemImg}" alt="${item.name}" class="cart-item-img">
                 </a>
                 <div class="cart-item-info">
                     <a href="${detailUrl}" style="text-decoration: none; color: inherit;">
                         <h4>${item.name}</h4>
                     </a>
-                    <p>₹${item.price}</p>
+                    <p>₹${price} × ${qty}</p>
                 </div>
                 <div class="cart-item-actions">
-                    <a href="checkout.html?product=${encodeURIComponent(item.name)}&price=${item.price}" class="btn-buy-single">Buy Now</a>
+                    <a href="checkout.html?product=${encodeURIComponent(item.name)}&price=${price}" class="btn-buy-single">Buy Now</a>
                     <button class="btn-remove" onclick="removeItem(${index})">Remove</button>
                 </div>
             </div>
@@ -100,20 +133,18 @@ function renderCartPage() {
     if (cartTotalElement) cartTotalElement.textContent = `₹${total}`;
 }
 
-// Remove single product from cart
-window.removeItem = function(index) {
-    let cart = JSON.parse(localStorage.getItem("cart")) || [];
+window.removeItem = function (index) {
+    const cart = readActiveCart();
     cart.splice(index, 1);
-    localStorage.setItem("cart", JSON.stringify(cart));
+    writeActiveCart(cart);
     renderCartPage();
     updateCartCount();
     showToast("Product removed from cart!");
 };
 
-// Load Product Details on product-detail.html
 function loadProductDetail() {
     const detailImg = document.getElementById("detail-img");
-    if (!detailImg) return; // Agar ye page nahi hai toh exit karo
+    if (!detailImg) return;
 
     const urlParams = new URLSearchParams(window.location.search);
     const name = urlParams.get("name");
@@ -121,19 +152,21 @@ function loadProductDetail() {
     const img = urlParams.get("img");
 
     if (name && price) {
-        document.getElementById("detail-name").textContent = name;
-        document.getElementById("detail-price").textContent = `₹${price}`;
+        const nameEl = document.getElementById("detail-name");
+        const priceEl = document.getElementById("detail-price");
+        if (nameEl) nameEl.textContent = name;
+        if (priceEl) priceEl.textContent = `₹${price}`;
         detailImg.src = img || "images/logo.png";
-        
+
         const buyBtn = document.getElementById("detail-buy-btn");
         if (buyBtn) buyBtn.href = `checkout.html?product=${encodeURIComponent(name)}&price=${price}`;
 
         const addBtn = document.getElementById("detail-add-btn");
         if (addBtn) {
             addBtn.addEventListener("click", function () {
-                let cart = JSON.parse(localStorage.getItem("cart")) || [];
-                cart.push({ name: name, price: price, img: img });
-                localStorage.setItem("cart", JSON.stringify(cart));
+                const cart = readActiveCart();
+                cart.push({ name: name, price: Number(price) || 0, qty: 1, image: img || "images/logo.png", img: img || "images/logo.png" });
+                writeActiveCart(cart);
                 updateCartCount();
                 showToast(`${name} successfully added to cart!`);
             });

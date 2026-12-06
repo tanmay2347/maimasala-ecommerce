@@ -1,6 +1,6 @@
 (function () {
-    const SYNC_INTERVAL_MS = 2000;
-    const WATCHED_KEYS = ["adminProducts", "orders", "completedOrders", "cart"];
+    const SYNC_INTERVAL_MS = 3000;
+    const WATCHED_KEYS = ["adminProducts", "orders", "completedOrders"];
     let lastSnapshot = "";
     let isReloading = false;
 
@@ -33,13 +33,17 @@
         }
 
         window.addEventListener("storage", function (e) {
-            if (!e.key || WATCHED_KEYS.includes(e.key)) {
-                lastSnapshot = getSnapshot();
-                triggerPageAutoRefresh();
+            if (e.key && WATCHED_KEYS.includes(e.key)) {
+                const nextSnapshot = getSnapshot();
+                if (nextSnapshot !== lastSnapshot) {
+                    lastSnapshot = nextSnapshot;
+                    triggerPageAutoRefresh();
+                }
             }
         });
 
         setInterval(function () {
+            if (isReloading) return;
             const currentSnapshot = getSnapshot();
             if (currentSnapshot !== lastSnapshot) {
                 lastSnapshot = currentSnapshot;
