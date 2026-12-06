@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Details - MaiMasala</title>
+    <!-- CSS Link -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Multi-Image Product Scroller */
+        .product-detail-image {
+            position: relative;
+            width: 100%;
+        }
+        .multi-image-scroller-wrap {
+            position: relative;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 10px;
+            overflow: hidden;
+        }
+        .multi-image-track {
+            display: flex;
+            flex-direction: row;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+            gap: 10px;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .multi-image-track::-webkit-scrollbar {
+            display: none;
+        }
+        .multi-slide-item {
+            flex: 0 0 100%;
+            scroll-snap-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 230px;
+            background: #ffffff;
+            border-radius: 10px;
+            border: 1px solid #f1f5f9;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+        .multi-slide-item img {
+            max-width: 100%;
+            max-height: 215px;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+        }
+        .scroller-counter-pill {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: rgba(15, 23, 42, 0.72);
+            color: #ffffff;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            z-index: 4;
+            letter-spacing: 0.3px;
+        }
+        .scroller-thumbs-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 10px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            scrollbar-width: none;
+        }
+        .scroller-thumbs-row::-webkit-scrollbar {
+            display: none;
+        }
+        .scroller-thumb-btn {
+            width: 48px;
+            height: 48px;
+            padding: 3px;
+            border-radius: 8px;
+            border: 2px solid #cbd5e1;
+            background: #ffffff;
+            cursor: pointer;
+            flex-shrink: 0;
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+        .scroller-thumb-btn.active {
+            border-color: #d9534f;
+            box-shadow: 0 0 0 2px rgba(217, 83, 79, 0.2);
+        }
+        .scroller-thumb-btn img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        /* Box & Packet Pack Info Pill */
+        .detail-pack-box {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #f1f5f9;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .card-pack-tag {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #1e293b;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            padding: 2px 8px;
+            border-radius: 6px;
+            margin-bottom: 6px;
+        }
+
+        /* Clean Stock Status Pill */
+        .detail-stock-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            letter-spacing: 0.2px;
+        }
+
+        .detail-stock-pill .stock-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .detail-stock-pill.in-stock {
+            background: #ecfdf5;
+            color: #047857;
+            border: 1px solid #a7f3d0;
+        }
+        .detail-stock-pill.in-stock .stock-dot {
+            background: #10b981;
+        }
+
+        .detail-stock-pill.low-stock {
+            background: #fffbeb;
+            color: #b45309;
+            border: 1px solid #fde68a;
+        }
+        .detail-stock-pill.low-stock .stock-dot {
+            background: #f59e0b;
+        }
+
+        .detail-stock-pill.out-stock {
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+        .detail-stock-pill.out-stock .stock-dot {
+            background: #ef4444;
+        }
+
+        /* Card Badges for Related Products */
+        .stock-badge {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 50px;
+            margin-bottom: 8px;
+        }
+        .stock-in {
+            background: #dcfce7;
+            color: #15803d;
+        }
+        .stock-low {
+            background: #fef3c7;
+            color: #b45309;
+        }
+        .stock-out {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        /* Clean Description Box */
+        .detail-desc-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 3.5px solid #d9534f;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 16px;
+        }
+
+        .detail-desc-title {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #64748b;
+            margin-bottom: 4px;
+        }
+
+        .detail-desc {
+            margin: 0 !important;
+            color: #334155 !important;
+            font-size: 0.92rem !important;
+            line-height: 1.5 !important;
+        }
+
+        .btn-disabled {
+            opacity: 0.5;
+            pointer-events: none;
+            cursor: not-allowed;
+        }
+
+        .related-products-section {
+            max-width: 950px;
+            margin: 30px auto 45px;
+            padding: 0 20px;
+            text-align: center;
+        }
+
+        .related-products-section h2 {
+            font-size: 1.45rem;
+            color: #1e293b;
+            margin-bottom: 20px;
+            text-align: left;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .product-detail-container {
+                margin: 12px !important;
+                padding: 14px !important;
+                gap: 14px !important;
+                border-radius: 12px !important;
+            }
+
+            .multi-slide-item {
+                min-height: 175px;
+                padding: 6px;
+            }
+
+            .multi-slide-item img {
+                max-height: 160px;
+            }
+
+            .scroller-thumb-btn {
+                width: 42px;
+                height: 42px;
+            }
+
+            .product-detail-info h2 {
+                font-size: 1.3rem !important;
+                margin-bottom: 6px !important;
+            }
+
+            .detail-price {
+                font-size: 1.18rem !important;
+                margin-bottom: 8px !important;
+            }
+
+            .detail-stock-pill {
+                font-size: 0.75rem;
+                padding: 4px 10px;
+                margin-bottom: 10px;
+            }
+
+            .detail-desc-box {
+                padding: 9px 11px;
+                margin-bottom: 12px;
+            }
+
+            .detail-desc {
+                font-size: 0.86rem !important;
+                line-height: 1.45 !important;
+            }
+
+            .detail-actions {
+                gap: 8px !important;
+            }
+
+            .detail-actions button,
+            .detail-actions a {
+                padding: 8px 10px !important;
+                font-size: 0.8rem !important;
+            }
+
+            .related-products-section {
+                margin: 20px auto 30px !important;
+                padding: 0 10px !important;
+            }
+
+            .related-products-section h2 {
+                font-size: 1.15rem !important;
+                margin-bottom: 12px !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="navbar">
+        <div class="logo">
+            <a href="index.html">
+                <img src="images/logo.png" alt="MaiMasala Logo" class="logo-img">
+                <span class="logo-text">MaiMasala <small></small></span>
+            </a>
+        </div>
+        <div class="nav-right">
+            <a href="cart.html" class="cart-icon">
+                <i class="fa-solid fa-cart-shopping"></i> 
+                <span id="cart-count">0</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Product Details Container -->
+    <div class="product-detail-container">
+        <div class="product-detail-image">
+            <div class="multi-image-scroller-wrap">
+                <span class="scroller-counter-pill" id="scroller-counter">1 / 1</span>
+                <div class="multi-image-track" id="product-image-track" onscroll="handleProductImageScroll()">
+                    <div class="multi-slide-item">
+                        <img id="detail-img" src="images/logo.png" alt="Product Image">
+                    </div>
+                </div>
+            </div>
+            <div class="scroller-thumbs-row" id="product-image-thumbs"></div>
+        </div>
+        <div class="product-detail-info">
+            <h2 id="detail-name">Product Name</h2>
+            <p class="detail-price" id="detail-price">₹0</p>
+
+            <div class="detail-pack-box" id="detail-pack-info">
+                <i class="fa-solid fa-box-open" style="color: #d9534f;"></i>
+                <span id="detail-pack-text">25g × 10 Pkts = 250g Box</span>
+            </div><br>
+
+            <div id="detail-stock" class="detail-stock-pill in-stock">
+                <span class="stock-dot"></span>
+                <span id="detail-stock-text">In Stock</span>
+            </div>
+
+            <div class="detail-desc-box">
+                <span class="detail-desc-title"><i class="fa-regular fa-file-lines"></i> Product Description</span>
+                <p class="detail-desc" id="detail-desc">Pure, authentic, and traditionally handpicked Indian spices to enhance the rich aroma and taste of your daily meals.</p>
+            </div>
+            
+            <div class="detail-actions">
+                <button id="detail-add-btn" class="btn-primary">Add to Cart</button>
+                <a href="#" id="detail-buy-btn" class="btn-buy-single">Buy Now</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- More / Other Products Section -->
+    <section class="related-products-section">
+        <h2><i class="fa-solid fa-pepper-hot" style="color: #d9534f;"></i> More Spices You May Like</h2>
+        <div class="product-grid" id="related-product-grid">
+            <!-- Other products will render here dynamically -->
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <p>&copy; 2026 MaiMasala. All rights reserved.</p>
+    </footer>
+
+    <!-- JS Links -->
+    <script src="js/main.js"></script>
+    <script src="js/cart.js"></script>
+    <script src="js/auto-sync.js"></script>
+
+    <!-- Script to Load Product Details, Multi-Image Scroller, Box Pack Info, Live Stock & Other Products -->
+    <script>
+        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
+        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
+        const API_BASE_URL = window.MAIMASALA_API_BASE || "http://localhost:5000/api";
+
+        const STATIC_PRODUCTS = [
+            {
+                name: "Royal Garam Masala",
+                price: 149,
+                stock: 15,
+                packetWeight: "50g",
+                packetsPerBox: 10,
+                image: "images/products/vola.png",
+                images: ["images/products/vola.png", "images/products/biryani.png", "images/logo.png"],
+                desc: "Pure, authentic, and traditionally handpicked Indian spices to enhance the rich aroma and taste of your daily meals.",
+                url: "product-detail.html?name=Royal%20Garam%20Masala&price=149&img=images/products/vola.png"
+            },
+            {
+                name: "Pure Haldi Powder",
+                price: 99,
+                stock: 20,
+                packetWeight: "50g",
+                packetsPerBox: 10,
+                image: "images/products/biryani.png",
+                images: ["images/products/biryani.png", "images/products/vola.png", "images/logo.png"],
+                desc: "High-curcumin pure turmeric powder ground fresh for rich color and traditional health benefits.",
+                url: "product-detail.html?name=Pure%20Haldi%20Powder&price=99&img=images/products/biryani.png"
+            }
+        ];
+
+        let currentGalleryImages = ["images/logo.png"];
+        let activeSlideIndex = 0;
+
+        async function syncDetailProductsFromMongoDB() {
+            try {
+                const res = await fetch(`${API_BASE_URL}/products`);
+                if (!res.ok) return;
+                const remoteList = await res.json();
+                if (!Array.isArray(remoteList) || remoteList.length === 0) return;
+
+                let localList = [];
+                try {
+                    localList = JSON.parse(localStorage.getItem("adminProducts")) || [];
+                    if (!Array.isArray(localList)) localList = [];
+                } catch (e) {
+                    localList = [];
+                }
+
+                const byName = new Map();
+                localList.forEach(p => {
+                    if (p && p.name) byName.set(String(p.name).trim().toLowerCase(), p);
+                });
+                remoteList.forEach(rp => {
+                    if (rp && rp.name) {
+                        const key = String(rp.name).trim().toLowerCase();
+                        const prev = byName.get(key) || {};
+                        byName.set(key, { ...prev, ...rp });
+                    }
+                });
+
+                localStorage.setItem("adminProducts", JSON.stringify(Array.from(byName.values())));
+                loadProductDetailPage();
+            } catch (err) {
+                // Backend unreachable ho toh localStorage products chalte rahenge
+            }
+        }
+
+        function buildProductGalleryList(primaryImg, extraImages) {
+            const candidates = [];
+            if (primaryImg) candidates.push(primaryImg);
+            if (Array.isArray(extraImages)) {
+                extraImages.forEach(img => {
+                    if (img) candidates.push(img);
+                });
+            }
+            STATIC_PRODUCTS.forEach(sp => {
+                if (sp.image) candidates.push(sp.image);
+            });
+            candidates.push("images/logo.png");
+
+            const unique = [];
+            candidates.forEach(src => {
+                if (typeof src === "string" && src.trim() && !unique.includes(src.trim())) {
+                    unique.push(src.trim());
+                }
+            });
+            return unique.length > 0 ? unique : ["images/logo.png"];
+        }
+
+        function updateScrollerIndicators() {
+            const counterEl = document.getElementById("scroller-counter");
+            const thumbs = document.querySelectorAll("#product-image-thumbs .scroller-thumb-btn");
+            if (counterEl) {
+                counterEl.textContent = `${activeSlideIndex + 1} / ${currentGalleryImages.length}`;
+            }
+            thumbs.forEach((btn, idx) => {
+                btn.classList.toggle("active", idx === activeSlideIndex);
+            });
+        }
+
+        function goToGallerySlide(index) {
+            const track = document.getElementById("product-image-track");
+            const total = currentGalleryImages.length;
+            if (!track || total === 0) return;
+            activeSlideIndex = ((index % total) + total) % total;
+            track.scrollTo({
+                left: activeSlideIndex * track.clientWidth,
+                behavior: "smooth"
+            });
+            updateScrollerIndicators();
+        }
+
+        function handleProductImageScroll() {
+            const track = document.getElementById("product-image-track");
+            if (!track || track.clientWidth <= 0) return;
+            const idx = Math.round(track.scrollLeft / track.clientWidth);
+            if (idx !== activeSlideIndex && idx >= 0 && idx < currentGalleryImages.length) {
+                activeSlideIndex = idx;
+                updateScrollerIndicators();
+            }
+        }
+
+        function renderMultiImageScroller(imagesList, prodName) {
+            currentGalleryImages = buildProductGalleryList(imagesList[0], imagesList.slice(1));
+            activeSlideIndex = 0;
+
+            const track = document.getElementById("product-image-track");
+            const thumbsRow = document.getElementById("product-image-thumbs");
+            if (!track) return;
+
+            track.innerHTML = currentGalleryImages.map((src, i) => `
+                <div class="multi-slide-item">
+                    <img ${i === 0 ? 'id="detail-img"' : ''} src="${src}" alt="${prodName || 'Product'} view ${i + 1}" onerror="this.src='images/logo.png'">
+                </div>
+            `).join("");
+
+            if (thumbsRow) {
+                thumbsRow.innerHTML = currentGalleryImages.map((src, i) => `
+                    <button type="button" class="scroller-thumb-btn ${i === 0 ? 'active' : ''}" onclick="goToGallerySlide(${i})" aria-label="View image ${i + 1}">
+                        <img src="${src}" alt="Thumb ${i + 1}" onerror="this.src='images/logo.png'">
+                    </button>
+                `).join("");
+            }
+
+            track.scrollLeft = 0;
+            updateScrollerIndicators();
+        }
+
+        function getDetailUserScopeId() {
+            try {
+                const isLoggedIn = localStorage.getItem("isUserLoggedIn") === "true";
+                const user = JSON.parse(localStorage.getItem("currentUser"));
+                if (!isLoggedIn || !user) return null;
+                const raw = (user.phone || user.email || user.name || "")
+                    .toString()
+                    .trim()
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]/g, "");
+                return raw || null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function getDetailScopedCartKey() {
+            const scopeId = getDetailUserScopeId();
+            return scopeId ? `cart__${scopeId}` : null;
+        }
+
+        function readDetailUserCart() {
+            const key = getDetailScopedCartKey();
+            if (!key) return [];
+            try {
+                const list = JSON.parse(localStorage.getItem(key));
+                return Array.isArray(list) ? list : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function writeDetailUserCart(items) {
+            const key = getDetailScopedCartKey();
+            if (!key) return;
+            localStorage.setItem(key, JSON.stringify(items));
+        }
+
+        function computeDetailCartQty() {
+            return readDetailUserCart().reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
+        }
+
+        function syncDetailPageCartBadge() {
+            const badge = document.getElementById("cart-count");
+            if (!badge) return;
+            const freshQty = String(computeDetailCartQty());
+            if (badge.textContent !== freshQty) {
+                badge.textContent = freshQty;
+            }
+        }
+
+        function guardDetailCartBadge() {
+            const badge = document.getElementById("cart-count");
+            if (!badge) return;
+            syncDetailPageCartBadge();
+            if (typeof MutationObserver !== "undefined") {
+                const obs = new MutationObserver(function() {
+                    const freshQty = String(computeDetailCartQty());
+                    if (badge.textContent !== freshQty) {
+                        badge.textContent = freshQty;
+                    }
+                });
+                obs.observe(badge, { childList: true, characterData: true, subtree: true });
+            }
+            setInterval(syncDetailPageCartBadge, 250);
+        }
+
+        function requireLoginForDetailAction(event) {
+            if (!getDetailUserScopeId()) {
+                if (event) event.preventDefault();
+                alert("Buy karne se pehle kripya Login ya Register karein.");
+                window.location.replace("login.html");
+                return false;
+            }
+            return true;
+        }
+
+        function addItemToScopedCart(name, price, image) {
+            const cart = readDetailUserCart();
+            const cleanName = (name || "").trim();
+            const numPrice = Number(price) || 0;
+            const imgSrc = image || "images/logo.png";
+
+            const idx = cart.findIndex(item => (item.name || "").trim().toLowerCase() === cleanName.toLowerCase());
+            if (idx > -1) {
+                cart[idx].qty = (Number(cart[idx].qty) || 1) + 1;
+            } else {
+                cart.push({ name: cleanName, price: numPrice, qty: 1, image: imgSrc });
+            }
+            writeDetailUserCart(cart);
+            syncDetailPageCartBadge();
+        }
+
+        function buildSafeCheckoutUrl(name, price, img, adminIndex) {
+            const isBase64 = typeof img === "string" && img.startsWith("data:");
+            const imgParam = (!isBase64 && img) ? `&img=${encodeURIComponent(img)}` : "";
+            const idxParam = (adminIndex !== null && adminIndex !== undefined && adminIndex !== "")
+                ? `&adminIndex=${encodeURIComponent(adminIndex)}`
+                : "";
+            return `checkout.html?product=${encodeURIComponent(name)}&price=${encodeURIComponent(price)}${imgParam}${idxParam}`;
+        }
+
+        function cacheTempCheckoutImage(img) {
+            try {
+                if (typeof img === "string" && img.startsWith("data:")) {
+                    sessionStorage.setItem("maimasalaCheckoutTempImg", img);
+                } else {
+                    sessionStorage.removeItem("maimasalaCheckoutTempImg");
+                }
+            } catch (e) {}
+        }
+
+        function formatBoxPackDetails(prod) {
+            const pktWeight = (prod && prod.packetWeight) ? prod.packetWeight : "25g";
+            const pktCount = (prod && Number(prod.packetsPerBox) > 0) ? Number(prod.packetsPerBox) : 10;
+            const grams = parseFloat(String(pktWeight).replace(/[^\d.]/g, ""));
+            const totalGrams = !isNaN(grams) && grams > 0 ? grams * pktCount : 0;
+            const totalStr = totalGrams > 0
+                ? (totalGrams >= 1000 ? `${(totalGrams / 1000).toFixed(totalGrams % 1000 === 0 ? 0 : 1)}kg Box` : `${totalGrams}g Box`)
+                : "Box";
+
+            const formatted = `${pktWeight} × ${pktCount} Pkts = ${totalStr}`;
+
+            return {
+                shortText: formatted,
+                detailText: formatted
+            };
+        }
+
+        function getStockBadgeHtml(stock) {
+            const qty = Number(stock);
+            if (isNaN(qty) || qty > 5) {
+                const label = isNaN(qty) ? "In Stock" : `In Stock: ${qty} `;
+                return `<span class="stock-badge stock-in">${label}</span>`;
+            }
+            if (qty > 0) {
+                return `<span class="stock-badge stock-low">Only ${qty}  left!</span>`;
+            }
+            return `<span class="stock-badge stock-out">Out of Stock</span>`;
+        }
+
+        function updateDetailStockUI(stock) {
+            const pill = document.getElementById("detail-stock");
+            const textEl = document.getElementById("detail-stock-text");
+            const addBtn = document.getElementById("detail-add-btn");
+            const buyBtn = document.getElementById("detail-buy-btn");
+            const qty = Number(stock);
+
+            if (!pill || !textEl) return;
+
+            pill.classList.remove("in-stock", "low-stock", "out-stock");
+
+            if (isNaN(qty) || qty > 5) {
+                pill.classList.add("in-stock");
+                textEl.textContent = isNaN(qty) ? "In Stock" : `In Stock • ${qty} `;
+            } else if (qty > 0) {
+                pill.classList.add("low-stock");
+                textEl.textContent = `Hurry! Only ${qty} `;
+            } else {
+                pill.classList.add("out-stock");
+                textEl.textContent = "Out of Stock";
+            }
+
+            const isOut = !isNaN(qty) && qty <= 0;
+            if (addBtn) {
+                addBtn.disabled = isOut;
+                addBtn.classList.toggle("btn-disabled", isOut);
+                addBtn.textContent = isOut ? "Sold Out" : "Add to Cart";
+            }
+            if (buyBtn) {
+                buyBtn.classList.toggle("btn-disabled", isOut);
+                if (isOut) buyBtn.setAttribute("href", "#");
+            }
+        }
+
+        function renderRelatedProducts(currentProductName) {
+            const grid = document.getElementById("related-product-grid");
+            if (!grid) return;
+
+            const adminProducts = JSON.parse(localStorage.getItem("adminProducts")) || [];
+            const allCards = [];
+
+            STATIC_PRODUCTS.forEach(p => {
+                if (p.name.toLowerCase() !== (currentProductName || "").toLowerCase()) {
+                    allCards.push({
+                        name: p.name,
+                        price: p.price,
+                        stock: p.stock,
+                        packetWeight: p.packetWeight,
+                        packetsPerBox: p.packetsPerBox,
+                        image: p.image,
+                        adminIndex: null,
+                        detailHref: p.url
+                    });
+                }
+            });
+
+            adminProducts.forEach((p, idx) => {
+                if (p.name.toLowerCase() !== (currentProductName || "").toLowerCase()) {
+                    allCards.push({
+                        name: p.name,
+                        price: p.price,
+                        stock: p.stock !== undefined ? Number(p.stock) : 10,
+                        packetWeight: p.packetWeight,
+                        packetsPerBox: p.packetsPerBox,
+                        image: p.image,
+                        adminIndex: idx,
+                        detailHref: `product-detail.html?adminIndex=${idx}`
+                    });
+                }
+            });
+
+            if (allCards.length === 0) {
+                grid.innerHTML = `<p class="empty-cart">No other products available right now.</p>`;
+                return;
+            }
+
+            grid.innerHTML = allCards.map(item => {
+                const qty = Number(item.stock);
+                const isOut = !isNaN(qty) && qty <= 0;
+                const disabledClass = isOut ? "btn-disabled" : "";
+                const packInfo = formatBoxPackDetails(item);
+                const checkoutUrl = buildSafeCheckoutUrl(item.name, item.price, item.image, item.adminIndex);
+                const safeCardImg = item.image || "images/logo.png";
+
+                return `
+                    <div class="product-card">
+                        <a href="${item.detailHref}" style="text-decoration: none; color: inherit; display: block;">
+                            <img src="${safeCardImg}" alt="${item.name}">
+                            <h3>${item.name}</h3>
+                        </a>
+                        <p class="price">₹${item.price} <span style="font-size:0.74rem;color:#64748b;font-weight:600;">/ Box</span></p>
+                        <div class="card-pack-tag"><i class="fa-solid fa-box-open"></i> ${packInfo.shortText}</div><br>
+                        ${getStockBadgeHtml(qty)}
+                        <div class="card-buttons">
+                            <button class="btn-add ${disabledClass}" data-name="${item.name}" data-price="${item.price}" data-img="${safeCardImg}" ${isOut ? 'disabled' : ''}>
+                                <i class="fa-solid fa-cart-shopping"></i> ${isOut ? 'Sold Out' : 'Add to Cart'}
+                            </button>
+                            <a href="${isOut ? '#' : checkoutUrl}" onclick="cacheTempCheckoutImage('${(safeCardImg || '').replace(/'/g, "\\'")}')" class="btn-buy-single ${disabledClass}">
+                                Buy Now <i class="fa-solid fa-paper-plane"></i>
+                            </a>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function loadProductDetailPage() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const adminIndex = urlParams.get("adminIndex");
+
+            const nameElem = document.getElementById("detail-name");
+            const priceElem = document.getElementById("detail-price");
+            const packTextElem = document.getElementById("detail-pack-text");
+            const descElem = document.getElementById("detail-desc");
+            const addBtn = document.getElementById("detail-add-btn");
+            const buyBtn = document.getElementById("detail-buy-btn");
+
+            let activeProductName = "";
+
+            if (adminIndex !== null) {
+                const adminProducts = JSON.parse(localStorage.getItem("adminProducts")) || [];
+                const prod = adminProducts[adminIndex];
+
+                if (prod) {
+                    activeProductName = prod.name;
+                    const prodImg = prod.image || "images/logo.png";
+                    const extraImgs = Array.isArray(prod.images) ? prod.images : [];
+                    renderMultiImageScroller([prodImg, ...extraImgs], prod.name);
+
+                    nameElem.textContent = prod.name;
+                    priceElem.innerHTML = `₹${prod.price} <span style="font-size:0.85rem;color:#64748b;font-weight:600;">/ Box</span>`;
+                    if (prod.desc) descElem.textContent = prod.desc;
+
+                    const packInfo = formatBoxPackDetails(prod);
+                    if (packTextElem) packTextElem.textContent = packInfo.detailText;
+
+                    const stockVal = prod.stock !== undefined ? Number(prod.stock) : 10;
+                    updateDetailStockUI(stockVal);
+
+                    addBtn.onclick = function(e) {
+                        if (stockVal <= 0) return;
+                        if (!requireLoginForDetailAction(e)) return;
+                        addItemToScopedCart(prod.name, prod.price, prodImg);
+                        alert(prod.name + " added to cart!");
+                    };
+
+                    if (stockVal > 0) {
+                        buyBtn.href = buildSafeCheckoutUrl(prod.name, prod.price, prodImg, adminIndex);
+                        buyBtn.onclick = function(e) {
+                            if (!requireLoginForDetailAction(e)) return;
+                            cacheTempCheckoutImage(prodImg);
+                        };
+                    }
+                }
+            } else {
+                const name = urlParams.get("name") || "Royal Garam Masala";
+                const price = urlParams.get("price") || 149;
+                const img = urlParams.get("img") || "images/products/vola.png";
+                const desc = urlParams.get("desc");
+
+                const matchedStatic = STATIC_PRODUCTS.find(p => p.name.toLowerCase() === name.toLowerCase());
+                const stockVal = matchedStatic ? matchedStatic.stock : 10;
+                const packInfo = formatBoxPackDetails(matchedStatic || { packetWeight: "50g", packetsPerBox: 10 });
+                const galleryImgs = matchedStatic && Array.isArray(matchedStatic.images)
+                    ? [img, ...matchedStatic.images]
+                    : [img];
+
+                activeProductName = name;
+                nameElem.textContent = name;
+                priceElem.innerHTML = `₹${price} <span style="font-size:0.85rem;color:#64748b;font-weight:600;">/ Box</span>`;
+                if (packTextElem) packTextElem.textContent = packInfo.detailText;
+                renderMultiImageScroller(galleryImgs, name);
+                if (desc) descElem.textContent = desc;
+
+                updateDetailStockUI(stockVal);
+
+                addBtn.onclick = function(e) {
+                    if (stockVal <= 0) return;
+                    if (!requireLoginForDetailAction(e)) return;
+                    addItemToScopedCart(name, price, img);
+                    alert(name + " added to cart!");
+                };
+
+                if (stockVal > 0) {
+                    buyBtn.href = buildSafeCheckoutUrl(name, price, img, null);
+                    buyBtn.onclick = function(e) {
+                        if (!requireLoginForDetailAction(e)) return;
+                        cacheTempCheckoutImage(img);
+                    };
+                }
+            }
+
+            renderRelatedProducts(activeProductName);
+            syncDetailPageCartBadge();
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            loadProductDetailPage();
+            guardDetailCartBadge();
+            syncDetailProductsFromMongoDB();
+
+            document.addEventListener("click", function(e) {
+                const relAddBtn = e.target.closest("#related-product-grid .btn-add");
+                if (relAddBtn) {
+                    if (!requireLoginForDetailAction(e)) return;
+                    e.stopImmediatePropagation();
+                    const pName = relAddBtn.getAttribute("data-name");
+                    const pPrice = relAddBtn.getAttribute("data-price");
+                    const pImg = relAddBtn.getAttribute("data-img");
+                    addItemToScopedCart(pName, pPrice, pImg);
+                    alert(pName + " added to cart!");
+                    return;
+                }
+
+                const relBuyBtn = e.target.closest("#related-product-grid .btn-buy-single");
+                if (relBuyBtn) {
+                    requireLoginForDetailAction(e);
+                }
+            }, true);
+        });
+
+        window.addEventListener("resize", function() {
+            goToGallerySlide(activeSlideIndex);
+        });
+
+        window.addEventListener("storage", function(e) {
+            if (e.key === "adminProducts" || e.key === getDetailScopedCartKey() || e.key === "currentUser" || e.key === "isUserLoggedIn" || e.key === null) {
+                loadProductDetailPage();
+                syncDetailPageCartBadge();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Product - MaiMasala Admin</title>
+    <!-- CSS Link -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .pack-live-preview {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #f1f5f9;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            margin-top: 6px;
+        }
+        .multi-upload-preview-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .upload-thumb-card {
+            position: relative;
+            width: 72px;
+            height: 72px;
+            border-radius: 8px;
+            border: 1.5px solid #cbd5e1;
+            background: #f8fafc;
+            overflow: hidden;
+        }
+        .upload-thumb-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .upload-thumb-remove {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(220, 38, 38, 0.9);
+            color: #ffffff;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        .upload-main-badge {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(15, 23, 42, 0.75);
+            color: #ffffff;
+            font-size: 0.62rem;
+            font-weight: 700;
+            text-align: center;
+            padding: 1px 0;
+        }
+        #sidebar.sidebar.active {
+            right: 0 !important;
+            left: auto !important;
+            transform: translateX(0) !important;
+            display: block !important;
+            z-index: 99999 !important;
+        }
+        #sidebar-overlay.sidebar-overlay.active {
+            display: block !important;
+            opacity: 1 !important;
+            pointer-events: auto !important;
+            z-index: 99990 !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="navbar">
+        <div class="logo">
+            <a href="admin.html">
+                <img src="images/logo.png" alt="MaiMasala Logo" class="logo-img">
+                <span class="logo-text">MaiMasala <small></small></span>
+            </a>
+        </div>
+
+        <!-- Sliding Sidebar Menu -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3>Admin Menu</h3>
+                <button type="button" class="close-btn" id="close-btn">&times;</button>
+            </div>
+            <ul class="sidebar-links">
+                <li><a href="admin.html"><i class="fa-solid fa-gauge"></i> Customer Orders</a></li>
+                <li><a href="analytics.html"><i class="fa-solid fa-chart-line"></i> Analytics</a></li>
+                <li><a href="add-product.html"><i class="fa-solid fa-plus-circle"></i> Add Product</a></li>
+                <li><a href="manage-products.html"><i class="fa-solid fa-boxes-stacked"></i> Manage Products</a></li>
+                <li><a href="backup.html"><i class="fa-solid fa-database"></i> Backup & Restore</a></li>
+                <hr>
+                <li><a href="#" onclick="adminLogout(event)" style="color: #d9534f;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+            </ul>
+        </div>
+
+        <!-- Background Overlay -->
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+        <!-- Right Side: 3-Line Menu Toggle -->
+        <div class="nav-right">
+            <div class="menu-toggle" id="menu-toggle" role="button" tabindex="0" aria-label="Toggle Admin Menu">
+                <i class="fa-solid fa-bars"></i>
+            </div>
+        </div>
+    </header>
+
+    <!-- Add Product Container -->
+    <div class="checkout-container">
+        <h2><i class="fa-solid fa-plus-circle"></i> Add New Product</h2>
+        <form id="add-product-form">
+            <div class="form-group">
+                <label><i class="fa-solid fa-tag"></i> Product Name</label>
+                <input type="text" id="prod-name" placeholder="Enter spice name (e.g. Special Chili Powder)" required>
+            </div>
+            <div class="form-group">
+                <label><i class="fa-solid fa-indian-rupee-sign"></i> Box Price (₹)</label>
+                <input type="number" id="prod-price" placeholder="Enter price per box" min="1" required>
+            </div>
+            <!-- Live Stock Quantity Field (Boxes) -->
+            <div class="form-group">
+                <label><i class="fa-solid fa-cubes"></i> Stock Quantity (Boxes)</label>
+                <input type="number" id="prod-stock" placeholder="Enter available boxes (e.g. 25)" min="0" required>
+            </div>
+            <!-- Packet Weight & Packets Per Box -->
+            <div class="form-group">
+                <label><i class="fa-solid fa-weight-hanging"></i> Single Packet Weight</label>
+                <select id="prod-packet-weight" onchange="updatePackPreview()" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; background: #fff; box-sizing: border-box;">
+                    <option value="50g">50g per packet</option>
+                    <option value="25g">25g per packet</option>
+                    <option value="100g">100g per packet</option>
+                    <option value="200g">200g per packet</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label><i class="fa-solid fa-box-open"></i> Packets Per Box</label>
+                <input type="number" id="prod-packets-per-box" value="10" min="1" placeholder="e.g. 10 packets = 500g" oninput="updatePackPreview()" required>
+                <div class="pack-live-preview">
+                    <i class="fa-solid fa-box-open" style="color: #d9534f;"></i>
+                    <span id="pack-preview-text">50g × 10 Pkts = 500g Box</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label><i class="fa-solid fa-align-left"></i> Product Description</label>
+                <textarea id="prod-desc" rows="3" placeholder="Enter product ingredients or description" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; outline: none; box-sizing: border-box;"></textarea>
+            </div>
+            <div class="form-group">
+                <label><i class="fa-solid fa-images"></i> Select Product Images from Album (Multiple Allowed)</label>
+                <input type="file" id="prod-file" accept="image/*" multiple required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 8px; background: #fdfdfd; box-sizing: border-box;">
+                <small style="display: block; color: #64748b; margin-top: 4px;">Pehli image main photo hogi; baaki images product detail scroller me aayengi.</small>
+                <div id="multi-image-preview" class="multi-upload-preview-grid"></div>
+            </div>
+            <button type="submit" id="add-product-submit-btn" class="btn-buy-single" style="width: 100%; margin-top: 20px; padding: 12px; font-size: 1rem;">
+                Add Product Now <i class="fa-solid fa-check"></i>
+            </button>
+        </form>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <p>&copy; 2026 MaiMasala Admin Panel. All rights reserved.</p>
+    </footer>
+
+    <!-- JS Logic -->
+    <script>
+        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
+        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
+        const API_BASE_URL = window.MAIMASALA_API_BASE || "http://localhost:5000/api";
+
+        let selectedProductImages = [];
+
+        async function saveProductToMongoDB(productPayload) {
+            try {
+                await fetch(`${API_BASE_URL}/products`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(productPayload)
+                });
+            } catch (err) {
+                console.warn("MongoDB product sync skipped:", err);
+            }
+        }
+
+        function formatBoxPackLabel(pktWeight, pktCount) {
+            const weight = pktWeight || "50g";
+            const count = Number(pktCount) > 0 ? Number(pktCount) : 10;
+            const grams = parseFloat(String(weight).replace(/[^\d.]/g, ""));
+            const totalGrams = !isNaN(grams) && grams > 0 ? grams * count : 0;
+            const totalStr = totalGrams > 0
+                ? (totalGrams >= 1000 ? `${(totalGrams / 1000).toFixed(totalGrams % 1000 === 0 ? 0 : 1)}kg Box` : `${totalGrams}g Box`)
+                : "Box";
+            return `${weight} × ${count} Pkts = ${totalStr}`;
+        }
+
+        function updatePackPreview() {
+            const weightEl = document.getElementById("prod-packet-weight");
+            const countEl = document.getElementById("prod-packets-per-box");
+            const previewEl = document.getElementById("pack-preview-text");
+            if (weightEl && countEl && previewEl) {
+                previewEl.textContent = formatBoxPackLabel(weightEl.value, countEl.value);
+            }
+        }
+
+        function renderSelectedImagePreviews() {
+            const previewBox = document.getElementById("multi-image-preview");
+            const fileInput = document.getElementById("prod-file");
+            if (!previewBox) return;
+
+            if (selectedProductImages.length === 0) {
+                previewBox.innerHTML = "";
+                if (fileInput) fileInput.value = "";
+                return;
+            }
+
+            previewBox.innerHTML = selectedProductImages.map((src, idx) => `
+                <div class="upload-thumb-card">
+                    <img src="${src}" alt="Selected image ${idx + 1}">
+                    <button type="button" class="upload-thumb-remove" onclick="removeSelectedImage(${idx})" title="Remove image">&times;</button>
+                    ${idx === 0 ? '<span class="upload-main-badge">Main</span>' : `<span class="upload-main-badge">#${idx + 1}</span>`}
+                </div>
+            `).join("");
+        }
+
+        function removeSelectedImage(index) {
+            selectedProductImages.splice(index, 1);
+            renderSelectedImagePreviews();
+        }
+
+        function freeUpStorageSpaceForProducts() {
+            try {
+                const feedRaw = localStorage.getItem("maimasalaAllCustomerOrders");
+                if (feedRaw) {
+                    const feed = JSON.parse(feedRaw);
+                    if (Array.isArray(feed) && feed.length > 25) {
+                        localStorage.setItem("maimasalaAllCustomerOrders", JSON.stringify(feed.slice(0, 25)));
+                    }
+                }
+            } catch (e) {}
+
+            try {
+                for (let i = localStorage.length - 1; i >= 0; i--) {
+                    const k = localStorage.key(i);
+                    if (!k) continue;
+                    if (
+                        k.startsWith("maimasalaReferralLogs") ||
+                        k.startsWith("recentlyViewedProducts") ||
+                        k.startsWith("completedOrders")
+                    ) {
+                        try {
+                            const arr = JSON.parse(localStorage.getItem(k));
+                            if (Array.isArray(arr) && arr.length > 10) {
+                                localStorage.setItem(k, JSON.stringify(arr.slice(0, 10)));
+                            }
+                        } catch (e) {}
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function safeSaveAdminProducts(productsArr) {
+            const payload = JSON.stringify(productsArr);
+            try {
+                localStorage.setItem("adminProducts", payload);
+                return true;
+            } catch (err) {
+                freeUpStorageSpaceForProducts();
+                try {
+                    localStorage.setItem("adminProducts", payload);
+                    return true;
+                } catch (err2) {
+                    return false;
+                }
+            }
+        }
+
+        function readImageAsCompressedDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error("Image file read nahi ho saki."));
+                reader.onload = function(event) {
+                    const rawDataUrl = event.target.result;
+                    const img = new Image();
+                    img.onload = function() {
+                        try {
+                            const maxDim = 600;
+                            let width = img.width || maxDim;
+                            let height = img.height || maxDim;
+                            if (width > maxDim || height > maxDim) {
+                                if (width >= height) {
+                                    height = Math.round((height * maxDim) / width);
+                                    width = maxDim;
+                                } else {
+                                    width = Math.round((width * maxDim) / height);
+                                    height = maxDim;
+                                }
+                            }
+                            const canvas = document.createElement("canvas");
+                            canvas.width = width;
+                            canvas.height = height;
+                            const ctx = canvas.getContext("2d");
+                            if (!ctx) {
+                                resolve(rawDataUrl);
+                                return;
+                            }
+                            ctx.drawImage(img, 0, 0, width, height);
+                            const compressed = canvas.toDataURL("image/jpeg", 0.72);
+                            resolve(compressed && compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
+                        } catch (e) {
+                            resolve(rawDataUrl);
+                        }
+                    };
+                    img.onerror = () => resolve(rawDataUrl);
+                    img.src = rawDataUrl;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            if (localStorage.getItem("isAdminLoggedIn") !== "true") {
+                alert("Unauthorized Access! Please login as admin.");
+                window.location.href = "login.html";
+                return;
+            }
+
+            updatePackPreview();
+
+            const menuToggle = document.getElementById("menu-toggle");
+            const sidebar = document.getElementById("sidebar");
+            const closeBtn = document.getElementById("close-btn");
+            const overlay = document.getElementById("sidebar-overlay");
+
+            if (menuToggle) {
+                menuToggle.onclick = (e) => {
+                    e.preventDefault();
+                    sidebar.classList.add("active");
+                    overlay.classList.add("active");
+                };
+            }
+            if (closeBtn) {
+                closeBtn.onclick = (e) => {
+                    e.preventDefault();
+                    sidebar.classList.remove("active");
+                    overlay.classList.remove("active");
+                };
+            }
+            if (overlay) {
+                overlay.onclick = () => {
+                    sidebar.classList.remove("active");
+                    overlay.classList.remove("active");
+                };
+            }
+
+            const fileInput = document.getElementById("prod-file");
+            if (fileInput) {
+                fileInput.addEventListener("change", async function() {
+                    const files = Array.from(fileInput.files || []);
+                    if (files.length === 0) return;
+
+                    try {
+                        const compressedList = await Promise.all(files.map(readImageAsCompressedDataUrl));
+                        selectedProductImages = compressedList.filter(Boolean);
+                        renderSelectedImagePreviews();
+                    } catch (err) {
+                        alert("Image load karne me error aaya: " + (err && err.message ? err.message : err));
+                    }
+                });
+            }
+
+            const formEl = document.getElementById("add-product-form");
+            const submitBtn = document.getElementById("add-product-submit-btn");
+
+            formEl.addEventListener("submit", async function(e) {
+                e.preventDefault();
+
+                try {
+                    const name = (document.getElementById("prod-name")?.value || "").trim();
+                    const price = Number(document.getElementById("prod-price")?.value);
+                    const stock = Math.max(0, parseInt(document.getElementById("prod-stock")?.value, 10) || 0);
+                    const packetWeight = document.getElementById("prod-packet-weight")?.value || "50g";
+                    const packetsPerBox = Math.max(1, parseInt(document.getElementById("prod-packets-per-box")?.value, 10) || 10);
+                    const desc = (document.getElementById("prod-desc")?.value || "").trim();
+
+                    if (!name || isNaN(price) || price <= 0) {
+                        alert("Kripya valid Product Name aur Box Price dalein.");
+                        return;
+                    }
+
+                    if ((!selectedProductImages || selectedProductImages.length === 0) && (!fileInput || !fileInput.files || fileInput.files.length === 0)) {
+                        alert("Kripya album se kam se kam ek product image select karein.");
+                        return;
+                    }
+
+                    if (submitBtn) submitBtn.disabled = true;
+
+                    if (selectedProductImages.length === 0 && fileInput && fileInput.files && fileInput.files.length > 0) {
+                        selectedProductImages = await Promise.all(Array.from(fileInput.files).map(readImageAsCompressedDataUrl));
+                    }
+
+                    const imagesList = selectedProductImages.filter(Boolean);
+                    const primaryImage = imagesList[0] || "images/logo.png";
+
+                    const newProduct = {
+                        id: Date.now(),
+                        name,
+                        price,
+                        stock,
+                        packetWeight,
+                        packetsPerBox,
+                        desc,
+                        image: primaryImage,
+                        images: imagesList
+                    };
+
+                    let products = [];
+                    try {
+                        products = JSON.parse(localStorage.getItem("adminProducts")) || [];
+                        if (!Array.isArray(products)) products = [];
+                    } catch (parseErr) {
+                        products = [];
+                    }
+
+                    products.push(newProduct);
+
+                    const saved = safeSaveAdminProducts(products);
+                    if (!saved) {
+                        alert("Browser storage full hai. Kripya kuch purane orders ya kam images ke saath try karein.");
+                        if (submitBtn) submitBtn.disabled = false;
+                        return;
+                    }
+
+                    await saveProductToMongoDB(newProduct);
+
+                    alert("Product Added Successfully with Multiple Images & Box Details!");
+                    formEl.reset();
+                    selectedProductImages = [];
+                    renderSelectedImagePreviews();
+                    updatePackPreview();
+                    if (submitBtn) submitBtn.disabled = false;
+                    window.location.href = "manage-products.html";
+                } catch (err) {
+                    if (submitBtn) submitBtn.disabled = false;
+                    alert("Product add karne me error aaya: " + (err && err.message ? err.message : err));
+                }
+            });
+        });
+
+        function adminLogout(e) {
+            if (e) e.preventDefault();
+            localStorage.removeItem("isAdminLoggedIn");
+            window.location.href = "login.html";
+        }
+    </script>
+    <script src="js/admin-bell.js"></script>
+</body>
+</html>

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backup & Restore Data - MaiMasala Admin</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .backup-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .backup-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+        .backup-card h3 {
+            margin: 0 0 8px;
+            font-size: 1.05rem;
+            color: #0f172a;
+        }
+        .backup-card p {
+            margin: 0 0 14px;
+            font-size: 0.88rem;
+            color: #475569;
+            line-height: 1.5;
+        }
+        .backup-summary-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px;
+            font-size: 0.86rem;
+            color: #1e293b;
+        }
+        .btn-backup-export {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 50px;
+            border: none;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #ffffff;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-backup-import {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 50px;
+            border: none;
+            background: linear-gradient(135deg, #059669, #047857);
+            color: #ffffff;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        @media (max-width: 720px) {
+            .backup-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="logo">
+            <a href="admin.html">
+                <img src="images/logo.png" alt="MaiMasala Logo" class="logo-img">
+                <span class="logo-text">MaiMasala <small>(Admin)</small></span>
+            </a>
+        </div>
+
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3>Admin Menu</h3>
+                <button class="close-btn" id="close-btn">&times;</button>
+            </div>
+            <ul class="sidebar-links">
+                <li><a href="admin.html"><i class="fa-solid fa-gauge"></i> Customer Orders</a></li>
+                <li><a href="analytics.html"><i class="fa-solid fa-chart-line"></i> Analytics</a></li>
+                <li><a href="add-product.html"><i class="fa-solid fa-plus-circle"></i> Add Product</a></li>
+                <li><a href="manage-products.html"><i class="fa-solid fa-boxes-stacked"></i> Manage Products</a></li>
+                <li><a href="backup.html"><i class="fa-solid fa-database"></i> Backup & Restore</a></li>
+                <hr>
+                <li><a href="#" onclick="adminLogout()" style="color: #d9534f;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+        <div class="nav-right">
+            <div class="menu-toggle" id="menu-toggle">
+                <i class="fa-solid fa-bars"></i>
+            </div>
+        </div>
+    </header>
+
+    <div class="admin-container">
+        <h2><i class="fa-solid fa-database"></i> Backup & Restore Store Data</h2>
+
+        <div class="backup-grid">
+            <!-- Export JSON Backup -->
+            <div class="backup-card">
+                <h3><i class="fa-solid fa-download" style="color: #2563eb;"></i> Download JSON Backup</h3>
+                <p>Active orders, delivered orders, aur admin products ka poora backup ek `.json` file me save karein.</p>
+                <button onclick="exportJsonBackup()" class="btn-backup-export">
+                    <i class="fa-solid fa-file-export"></i> Download Backup (.json)
+                </button>
+            </div>
+
+            <!-- Restore JSON Backup -->
+            <div class="backup-card">
+                <h3><i class="fa-solid fa-upload" style="color: #059669;"></i> Restore From JSON File</h3>
+                <p>Pehle se saved `.json` backup file select karke orders aur products ka data wapas restore karein.</p>
+                <input type="file" id="restore-file-input" accept=".json,application/json" style="display: none;" onchange="restoreJsonBackup(event)">
+                <button onclick="document.getElementById('restore-file-input').click()" class="btn-backup-import">
+                    <i class="fa-solid fa-file-import"></i> Choose Backup File
+                </button>
+            </div>
+        </div>
+
+        <div class="backup-summary-box" id="backup-counts-summary">
+            Loading current storage summary...
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 MaiMasala Admin Panel. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
+        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
+        const API_BASE_URL = window.MAIMASALA_API_BASE || "http://localhost:5000/api";
+
+        const BACKUP_KEYS = ["orders", "completedOrders", "adminProducts", "cart"];
+
+        document.addEventListener("DOMContentLoaded", function () {
+            if (localStorage.getItem("isAdminLoggedIn") !== "true") {
+                alert("Unauthorized Access! Please login as admin.");
+                window.location.href = "login.html";
+                return;
+            }
+
+            const menuToggle = document.getElementById("menu-toggle");
+            const sidebar = document.getElementById("sidebar");
+            const closeBtn = document.getElementById("close-btn");
+            const overlay = document.getElementById("sidebar-overlay");
+
+            if (menuToggle) menuToggle.onclick = () => { sidebar.classList.add("active"); overlay.classList.add("active"); };
+            if (closeBtn) closeBtn.onclick = () => { sidebar.classList.remove("active"); overlay.classList.remove("active"); };
+            if (overlay) overlay.onclick = () => { sidebar.classList.remove("active"); overlay.classList.remove("active"); };
+
+            renderStorageSummary();
+        });
+
+        function safeParseArray(raw) {
+            if (!raw) return [];
+            try {
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function renderStorageSummary() {
+            const orders = safeParseArray(localStorage.getItem("orders"));
+            const completed = safeParseArray(localStorage.getItem("completedOrders"));
+            const products = safeParseArray(localStorage.getItem("adminProducts"));
+            const cart = safeParseArray(localStorage.getItem("cart"));
+
+            const el = document.getElementById("backup-counts-summary");
+            if (el) {
+                el.innerHTML = `
+                    <b>Current Browser Storage:</b>
+                    Active Orders: <b>${orders.length}</b> •
+                    Delivered Orders: <b>${completed.length}</b> •
+                    Admin Products: <b>${products.length}</b> •
+                    Cart Items: <b>${cart.length}</b>
+                `;
+            }
+        }
+
+        async function fetchRemoteBackupData() {
+            const remote = { orders: [], products: [] };
+            try {
+                const [ordRes, prodRes] = await Promise.allSettled([
+                    fetch(`${API_BASE_URL}/orders`),
+                    fetch(`${API_BASE_URL}/products`)
+                ]);
+                if (ordRes.status === "fulfilled" && ordRes.value.ok) {
+                    const ordData = await ordRes.value.json();
+                    if (Array.isArray(ordData)) remote.orders = ordData;
+                }
+                if (prodRes.status === "fulfilled" && prodRes.value.ok) {
+                    const prodData = await prodRes.value.json();
+                    if (Array.isArray(prodData)) remote.products = prodData;
+                }
+            } catch (err) {}
+            return remote;
+        }
+
+        async function exportJsonBackup() {
+            const payload = {
+                brand: "MaiMasala",
+                exportedAt: new Date().toISOString(),
+                data: {}
+            };
+
+            BACKUP_KEYS.forEach(key => {
+                payload.data[key] = safeParseArray(localStorage.getItem(key));
+            });
+
+            const remote = await fetchRemoteBackupData();
+            payload.data.mongoOrders = remote.orders;
+            payload.data.mongoProducts = remote.products;
+
+            const jsonStr = JSON.stringify(payload, null, 2);
+            const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `MaiMasala-Backup-${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        async function pushRestoredItemsToMongoDB(ordersList, productsList) {
+            try {
+                for (const ord of (ordersList || [])) {
+                    if (!ord || typeof ord !== "object") continue;
+                    await fetch(`${API_BASE_URL}/orders`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(ord)
+                    });
+                }
+                for (const prod of (productsList || [])) {
+                    if (!prod || typeof prod !== "object") continue;
+                    await fetch(`${API_BASE_URL}/products`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(prod)
+                    });
+                }
+            } catch (err) {}
+        }
+
+        function restoreJsonBackup(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async function (e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const sourceData = parsed && parsed.data ? parsed.data : parsed;
+
+                    if (!sourceData || typeof sourceData !== "object") {
+                        alert("Invalid backup JSON file.");
+                        return;
+                    }
+
+                    if (!confirm("Kya aap is backup file se current orders aur products data overwrite/restore karna chahte hain?")) {
+                        event.target.value = "";
+                        return;
+                    }
+
+                    BACKUP_KEYS.forEach(key => {
+                        if (Array.isArray(sourceData[key])) {
+                            localStorage.setItem(key, JSON.stringify(sourceData[key]));
+                        }
+                    });
+
+                    const ordersToSync = [
+                        ...(Array.isArray(sourceData.mongoOrders) ? sourceData.mongoOrders : []),
+                        ...(Array.isArray(sourceData.orders) ? sourceData.orders : []),
+                        ...(Array.isArray(sourceData.completedOrders) ? sourceData.completedOrders : [])
+                    ];
+                    const productsToSync = [
+                        ...(Array.isArray(sourceData.mongoProducts) ? sourceData.mongoProducts : []),
+                        ...(Array.isArray(sourceData.adminProducts) ? sourceData.adminProducts : [])
+                    ];
+
+                    await pushRestoredItemsToMongoDB(ordersToSync, productsToSync);
+
+                    renderStorageSummary();
+                    alert("Backup successfully restore ho gaya hai!");
+                } catch (err) {
+                    alert("JSON file read karne me error aaya: " + err.message);
+                } finally {
+                    event.target.value = "";
+                }
+            };
+
+            reader.readAsText(file);
+        }
+
+        function adminLogout() {
+            localStorage.removeItem("isAdminLoggedIn");
+            window.location.href = "login.html";
+        }
+    </script>
+    <script src="js/auto-sync.js"></script>
+</body>
+</html>

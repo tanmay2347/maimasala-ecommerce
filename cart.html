@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart - MaiMasala</title>
+    <script>
+        (function enforceAuthOnCart() {
+            try {
+                const isLoggedIn = localStorage.getItem("isUserLoggedIn") === "true";
+                const user = JSON.parse(localStorage.getItem("currentUser"));
+                if (!isLoggedIn || !user) {
+                    document.documentElement.style.display = "none";
+                    window.location.replace("login.html");
+                }
+            } catch (e) {
+                document.documentElement.style.display = "none";
+                window.location.replace("login.html");
+            }
+        })();
+    </script>
+    <!-- CSS Link -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .cart-item-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+        .cart-item-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+        .cart-item-img {
+            width: 62px;
+            height: 62px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            flex-shrink: 0;
+        }
+        .cart-item-title {
+            margin: 0 0 4px;
+            font-size: 0.95rem;
+            color: #0f172a;
+        }
+        .cart-item-meta {
+            margin: 0;
+            font-size: 0.82rem;
+            color: #475569;
+            font-weight: 700;
+        }
+        .cart-item-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .cart-qty-btn {
+            width: 28px;
+            height: 28px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #0f172a;
+            font-weight: 800;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .cart-remove-btn {
+            border: none;
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 6px 9px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="navbar">
+        <div class="logo">
+            <a href="index.html">
+                <img src="images/logo.png" alt="MaiMasala Logo" class="logo-img">
+                <span class="logo-text">MaiMasala <small></small></span>
+            </a>
+        </div>
+        <div class="nav-right">
+            <a href="cart.html" class="cart-icon">
+                <i class="fa-solid fa-cart-shopping"></i> 
+                <span id="cart-count">0</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Cart Container Section -->
+    <div class="cart-container">
+        <h2>Your Shopping Cart</h2>
+        
+        <!-- Dynamic Cart Items Container -->
+        <div id="cart-items-container">
+            <!-- Items yahan JavaScript se load honge -->
+        </div>
+
+        <!-- Cart Summary & Buy Now -->
+        <div class="cart-summary">
+            <h3>Total Amount: <span id="cart-total">₹0</span></h3>
+            <a href="checkout.html?cart=true" id="proceed-buy-now-btn" class="btn-buy-now" onclick="return handleProceedCartBuy(event)">Proceed to Buy Now</a>
+        </div>
+    </div>
+
+    <!-- JS Links -->
+    <script src="js/main.js"></script>
+    <script src="js/cart.js"></script>
+    <script>
+        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
+        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
+        const API_BASE_URL = window.MAIMASALA_API_BASE || "http://localhost:5000/api";
+
+        let lastCartSnapshot = "";
+
+        function getActiveUserScopeId() {
+            try {
+                const isLoggedIn = localStorage.getItem("isUserLoggedIn") === "true";
+                const user = JSON.parse(localStorage.getItem("currentUser"));
+                if (!isLoggedIn || !user) return null;
+                const raw = (user.phone || user.email || user.name || "")
+                    .toString()
+                    .trim()
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]/g, "");
+                return raw || null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function getScopedCartKey() {
+            const scopeId = getActiveUserScopeId();
+            return scopeId ? `cart__${scopeId}` : null;
+        }
+
+        function readUserCart() {
+            const key = getScopedCartKey();
+            if (!key) return [];
+            try {
+                const list = JSON.parse(localStorage.getItem(key));
+                return Array.isArray(list) ? list : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function writeUserCart(items) {
+            const key = getScopedCartKey();
+            if (!key) return;
+            localStorage.setItem(key, JSON.stringify(items));
+            lastCartSnapshot = JSON.stringify(items);
+        }
+
+        async function syncCartWithMongoProducts() {
+            try {
+                const res = await fetch(`${API_BASE_URL}/products`);
+                if (!res.ok) return;
+                const remoteProds = await res.json();
+                if (!Array.isArray(remoteProds) || remoteProds.length === 0) return;
+
+                const byName = new Map();
+                remoteProds.forEach(p => {
+                    if (p && p.name) {
+                        byName.set(String(p.name).trim().toLowerCase(), p);
+                    }
+                });
+
+                const cart = readUserCart();
+                let changed = false;
+                const updated = cart.map(item => {
+                    const match = byName.get(String(item.name || "").trim().toLowerCase());
+                    if (!match) return item;
+                    const nextPrice = Number(match.price);
+                    const nextImg = match.image || item.image || item.img || "images/logo.png";
+                    if ((Number.isFinite(nextPrice) && nextPrice > 0 && nextPrice !== Number(item.price)) || nextImg !== (item.image || item.img)) {
+                        changed = true;
+                        return {
+                            ...item,
+                            price: Number.isFinite(nextPrice) && nextPrice > 0 ? nextPrice : item.price,
+                            image: nextImg
+                        };
+                    }
+                    return item;
+                });
+
+                if (changed) {
+                    writeUserCart(updated);
+                    renderUserCartPage();
+                }
+            } catch (err) {
+                // Backend offline ho toh local cart chalta rahega
+            }
+        }
+
+        function updateCartQty(index, delta) {
+            const cart = readUserCart();
+            if (!cart[index]) return;
+            const nextQty = (Number(cart[index].qty) || 1) + delta;
+            if (nextQty <= 0) {
+                cart.splice(index, 1);
+            } else {
+                cart[index].qty = nextQty;
+            }
+            writeUserCart(cart);
+            renderUserCartPage();
+        }
+
+        function removeCartItem(index) {
+            const cart = readUserCart();
+            cart.splice(index, 1);
+            writeUserCart(cart);
+            renderUserCartPage();
+        }
+
+        function handleProceedCartBuy(event) {
+            if (!getActiveUserScopeId()) {
+                if (event) event.preventDefault();
+                alert("Buy karne se pehle kripya Login ya Register karein.");
+                window.location.replace("login.html");
+                return false;
+            }
+            const cart = readUserCart();
+            if (cart.length === 0) {
+                if (event) event.preventDefault();
+                alert("Aapka cart khali hai.");
+                return false;
+            }
+            return true;
+        }
+
+        function syncFreshCartBadgeOnly(totalQty) {
+            const countEl = document.getElementById("cart-count");
+            if (countEl) {
+                countEl.textContent = String(totalQty);
+            }
+        }
+
+        function renderUserCartPage() {
+            const scopeId = getActiveUserScopeId();
+            if (!scopeId) {
+                window.location.replace("login.html");
+                return;
+            }
+
+            const cart = readUserCart();
+            lastCartSnapshot = JSON.stringify(cart);
+
+            const container = document.getElementById("cart-items-container");
+            const totalEl = document.getElementById("cart-total");
+            const buyBtn = document.getElementById("proceed-buy-now-btn");
+
+            const totalQty = cart.reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
+            const totalAmt = cart.reduce((sum, item) => sum + ((Number(item.price) || 0) * (Number(item.qty) || 1)), 0);
+
+            syncFreshCartBadgeOnly(totalQty);
+            if (totalEl) totalEl.textContent = `₹${totalAmt}`;
+
+            if (buyBtn) {
+                buyBtn.style.opacity = cart.length === 0 ? "0.5" : "1";
+                buyBtn.style.pointerEvents = cart.length === 0 ? "none" : "auto";
+            }
+
+            if (!container) return;
+
+            if (cart.length === 0) {
+                container.innerHTML = `<p class="empty-cart">Aapka shopping cart abhi khali hai.</p>`;
+                return;
+            }
+
+            container.innerHTML = cart.map((item, idx) => {
+                const qty = Number(item.qty) || 1;
+                const unitPrice = Number(item.price) || 0;
+                const imgSrc = item.image || item.img || "images/logo.png";
+
+                return `
+                    <div class="cart-item-card">
+                        <div class="cart-item-left">
+                            <img src="${imgSrc}" alt="${item.name}" class="cart-item-img" onerror="this.src='images/logo.png'">
+                            <div>
+                                <h4 class="cart-item-title">${item.name}</h4>
+                                <p class="cart-item-meta">₹${unitPrice} × ${qty} = ₹${unitPrice * qty}</p>
+                            </div>
+                        </div>
+                        <div class="cart-item-actions">
+                            <button type="button" class="cart-qty-btn" onclick="updateCartQty(${idx}, -1)">−</button>
+                            <span style="font-weight:800; font-size:0.86rem;">${qty}</span>
+                            <button type="button" class="cart-qty-btn" onclick="updateCartQty(${idx}, 1)">+</button>
+                            <button type="button" class="cart-remove-btn" onclick="removeCartItem(${idx})" title="Remove">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            renderUserCartPage();
+            setTimeout(renderUserCartPage, 50);
+            syncCartWithMongoProducts();
+
+            window.addEventListener("storage", function(e) {
+                const scopedKey = getScopedCartKey();
+                if (!e.key || e.key === scopedKey || e.key === "currentUser" || e.key === "isUserLoggedIn") {
+                    renderUserCartPage();
+                }
+            });
+
+            setInterval(function() {
+                const scopedKey = getScopedCartKey();
+                if (!scopedKey) return;
+                const currentSnap = localStorage.getItem(scopedKey) || "[]";
+                if (currentSnap !== lastCartSnapshot) {
+                    renderUserCartPage();
+                } else {
+                    const qty = readUserCart().reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
+                    syncFreshCartBadgeOnly(qty);
+                }
+            }, 1500);
+        });
+    </script>
+    <script src="js/auto-sync.js"></script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terms & Conditions - MaiMasala</title>
+    <!-- CSS Link -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="navbar">
+        <div class="logo">
+            <a href="index.html">
+                <img src="images/logo.png" alt="MaiMasala Logo" class="logo-img">
+                <span class="logo-text">MaiMasala <small></small></span>
+            </a>
+        </div>
+        <div class="nav-right">
+            <a href="cart.html" class="cart-icon">
+                <i class="fa-solid fa-cart-shopping"></i> 
+                <span id="cart-count">0</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Terms & Conditions Content Container -->
+    <div class="terms-container">
+        <h2><i class="fa-solid fa-file-contract"></i> Terms & Conditions</h2>
+        <div class="terms-content">
+            <p>Welcome to <b>MaiMasala </b>. By accessing our website and purchasing our products, you agree to comply with and be bound by the following terms and conditions.</p>
+            
+            <h3>1. Use of Website</h3>
+            <p>The content of this website is for your general information and use only. It is subject to change without notice.</p>
+            
+            <h3>2. Products & Pricing</h3>
+            <p>All descriptions of products, pricing, and availability are subject to change at any time without notice. We reserve the right to discontinue any product at any time.</p>
+            
+            <h3>3. Orders & Payments</h3>
+            <p>By placing an order, you offer to purchase the products subject to these terms. We accept Cash on Delivery (COD) as well as secure online payment methods.</p>
+            
+            <h3>4. Shipping & Delivery</h3>
+            <p>Orders are processed and shipped as per our standard delivery timelines. Delivery times may vary depending on your location.</p>
+
+            <h3>5. Returns & Cancellations</h3>
+            <p>You can cancel your order before it gets dispatched through your "My Orders" history page. For any queries regarding refunds or quality issues, please contact our support.</p>
+        </div>
+    </div>
+
+    <!-- JS Link -->
+    <script>
+        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
+        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
+        const API_BASE_URL = window.MAIMASALA_API_BASE || "http://localhost:5000/api";
+    </script>
+    <script src="js/main.js"></script>
+    <script src="js/auto-sync.js"></script>
+</body>
+</html>

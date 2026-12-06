@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics & Reports - MaiMasala Admin</title>
+    <!-- CSS Link -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .analytics-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .btn-excel {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 16px;
+            border-radius: 50px;
+            border: none;
+            background: linear-gradient(135deg, #16a34a, #15803d);
+            color: #ffffff;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+            transition: transform 0.2s ease;
+        }
+        .btn-excel:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Compact Circular KPI Badges */
+        .circle-kpi-grid {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+        .circle-kpi {
+            width: 112px;
+            height: 112px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 8px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+            transition: transform 0.2s ease;
+        }
+        .circle-kpi:hover {
+            transform: scale(1.04);
+        }
+        .circle-kpi.orders { border-color: #93c5fd; background: #eff6ff; }
+        .circle-kpi.revenue { border-color: #6ee7b7; background: #ecfdf5; }
+        .circle-kpi.customers { border-color: #c4b5fd; background: #f5f3ff; }
+        .circle-kpi.products { border-color: #fdba74; background: #fff7ed; }
+
+        .circle-kpi-title {
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #475569;
+            letter-spacing: 0.3px;
+        }
+        .circle-kpi-value {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 2px 0;
+        }
+        .circle-kpi-sub {
+            font-size: 0.62rem;
+            font-weight: 600;
+            color: #64748b;
+        }
+
+        /* Graph & Top Products Section */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .panel-box {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            overflow: hidden;
+        }
+        .panel-box h3 {
+            font-size: 1rem;
+            color: #1e293b;
+            margin: 0 0 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .chart-wrapper {
+            position: relative;
+            height: 240px;
+            width: 100%;
+        }
+        .top-product-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 9px 0;
+            border-bottom: 1px dashed #e2e8f0;
+            font-size: 0.86rem;
+        }
+        .top-product-row:last-child {
+            border-bottom: none;
+        }
+
+        /* Customer Sheet Section */
+        .sheet-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .sheet-search {
+            padding: 8px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            width: 100%;
+            max-width: 280px;
+            box-sizing: border-box;
+        }
+        .table-scroll-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
+        .customer-sheet-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.84rem;
+            min-width: 720px;
+        }
+        .customer-sheet-table th {
+            background: #f1f5f9;
+            color: #1e293b;
+            font-weight: 700;
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 2px solid #cbd5e1;
+            white-space: nowrap;
+        }
+        .customer-sheet-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #1e293b;
+            white-space: nowrap;
+        }
+        .customer-sheet-table tr:nth-child(even) td {
+            background: #f8fafc;
+        }
+
+        @media (max-width: 850px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        @media (max-width: 480px) {
+            .circle-kpi-grid {
+                gap: 10px;
+            }
+            .circle-kpi {
+                width: 96px;
+                height: 96px;
+                padding: 6px;
+            }
+            .circle-kpi-title {
+                font-size: 0.58rem;
+            }
+            .circle-kpi-value {
+                font-size: 1rem;
+            }
+            .circle-kpi-sub {
+                font-size: 0.55rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="navbar">
+        <div class="logo">
+            <a href="admin.html">
+                <img src="images/logo.png" alt="MaiMasala Logo" class="logo-img">
+                <span class="logo-text">MaiMasala <small></small></span>
+            </a>
+        </div>
+
+        <!-- Sliding 3-Line Sidebar Menu -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3>Admin Menu</h3>
+                <button class="close-btn" id="close-btn">&times;</button>
+            </div>
+            <ul class="sidebar-links">
+                <li><a href="admin.html"><i class="fa-solid fa-gauge"></i> Customer Orders</a></li>
+                <li><a href="analytics.html"><i class="fa-solid fa-chart-line"></i> Analytics</a></li>
+                <li><a href="add-product.html"><i class="fa-solid fa-plus-circle"></i> Add Product</a></li>
+                <li><a href="manage-products.html"><i class="fa-solid fa-boxes-stacked"></i> Manage Products</a></li>
+                <li><a href="backup.html"><i class="fa-solid fa-database"></i> Backup & Restore</a></li>
+                <hr>
+                <li><a href="#" onclick="adminLogout()" style="color: #d9534f;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+            </ul>
+        </div>
+
+        <!-- Background Overlay -->
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+        <!-- Right Side: 3-Line Menu Toggle -->
+        <div class="nav-right">
+            <div class="menu-toggle" id="menu-toggle">
+                <i class="fa-solid fa-bars"></i>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Analytics Container -->
+    <div class="admin-container">
+        <div class="analytics-header">
+            <h2 style="margin: 0; border: none; padding: 0; font-size: 1.25rem;">
+                <i class="fa-solid fa-chart-line" style="color: #2563eb;"></i> Sales Analytics
+            </h2>
+            <button onclick="downloadFormattedExcel()" class="btn-excel">
+                <i class="fa-solid fa-file-excel"></i> Download Excel (.csv)
+            </button>
+        </div>
+
+        <!-- Compact Circle KPI Badges -->
+        <div class="circle-kpi-grid">
+            <div class="circle-kpi orders">
+                <div class="circle-kpi-title">Orders</div>
+                <div class="circle-kpi-value" id="kpi-orders">0</div>
+                <div class="circle-kpi-sub" id="kpi-orders-sub">0A • 0D</div>
+            </div>
+            <div class="circle-kpi revenue">
+                <div class="circle-kpi-title">Revenue</div>
+                <div class="circle-kpi-value" id="kpi-revenue" style="color: #059669;">₹0</div>
+                <div class="circle-kpi-sub">Total Sales</div>
+            </div>
+            <div class="circle-kpi customers">
+                <div class="circle-kpi-title">Buyers</div>
+                <div class="circle-kpi-value" id="kpi-customers" style="color: #6d28d9;">0</div>
+                <div class="circle-kpi-sub">Customers</div>
+            </div>
+            <div class="circle-kpi products">
+                <div class="circle-kpi-title">Products</div>
+                <div class="circle-kpi-value" id="kpi-products" style="color: #c2410c;">0</div>
+                <div class="circle-kpi-sub">In Stock</div>
+            </div>
+        </div>
+
+        <!-- Sales Graph + Top Selling Products -->
+        <div class="charts-grid">
+            <div class="panel-box">
+                <h3><i class="fa-solid fa-chart-column" style="color: #d9534f;"></i> Sales & Revenue Graph</h3>
+                <div class="chart-wrapper">
+                    <canvas id="salesChart"></canvas>
+                </div>
+            </div>
+
+            <div class="panel-box">
+                <h3><i class="fa-solid fa-fire" style="color: #f59e0b;"></i> Top Spices</h3>
+                <div id="top-products-list">
+                    <p style="color: #64748b; font-size: 0.85rem;">No sales data yet.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Customer Orders Sheet -->
+        <div class="panel-box">
+            <div class="sheet-controls">
+                <h3 style="margin: 0; border: none; padding: 0;">
+                    <i class="fa-solid fa-table" style="color: #16a34a;"></i> Customer Orders Sheet
+                </h3>
+                <input type="text" id="sheet-search-input" class="sheet-search" placeholder="Search name, phone, product..." oninput="renderCustomerTable()">
+            </div>
+            <p style="font-size: 0.75rem; color: #64748b; margin: 0 0 8px;">
+                <i class="fa-solid fa-arrows-left-right"></i> Swipe left/right on table to see all columns
+            </p>
+
+            <div class="table-scroll-wrapper">
+                <table class="customer-sheet-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Order ID</th>
+                            <th>Customer Name</th>
+                            <th>Phone</th>
+                            <th>Date</th>
+                            <th>Products</th>
+                            <th>Price (₹)</th>
+                            <th>Payment</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customer-sheet-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <p>&copy; 2026 MaiMasala Admin Panel. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
+        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
+        const API_BASE_URL = window.MAIMASALA_API_BASE || "http://localhost:5000/api";
+
+        let salesChartInstance = null;
+        let mongoOrdersCache = [];
+        let mongoProductsCache = [];
+
+        document.addEventListener("DOMContentLoaded", function () {
+            if (localStorage.getItem("isAdminLoggedIn") !== "true") {
+                alert("Unauthorized Access! Please login as admin.");
+                window.location.href = "login.html";
+                return;
+            }
+
+            const menuToggle = document.getElementById("menu-toggle");
+            const sidebar = document.getElementById("sidebar");
+            const closeBtn = document.getElementById("close-btn");
+            const overlay = document.getElementById("sidebar-overlay");
+
+            if (menuToggle) menuToggle.onclick = () => { sidebar.classList.add("active"); overlay.classList.add("active"); };
+            if (closeBtn) closeBtn.onclick = () => { sidebar.classList.remove("active"); overlay.classList.remove("active"); };
+            if (overlay) overlay.onclick = () => { sidebar.classList.remove("active"); overlay.classList.remove("active"); };
+
+            loadAnalyticsDashboard();
+            syncAnalyticsFromMongoDB();
+        });
+
+        async function syncAnalyticsFromMongoDB() {
+            try {
+                const [ordersRes, productsRes] = await Promise.allSettled([
+                    fetch(`${API_BASE_URL}/orders`),
+                    fetch(`${API_BASE_URL}/products`)
+                ]);
+
+                let changed = false;
+
+                if (ordersRes.status === "fulfilled" && ordersRes.value.ok) {
+                    const remoteOrders = await ordersRes.value.json();
+                    if (Array.isArray(remoteOrders)) {
+                        mongoOrdersCache = remoteOrders;
+                        changed = true;
+                    }
+                }
+
+                if (productsRes.status === "fulfilled" && productsRes.value.ok) {
+                    const remoteProducts = await productsRes.value.json();
+                    if (Array.isArray(remoteProducts)) {
+                        mongoProductsCache = remoteProducts;
+                        changed = true;
+                    }
+                }
+
+                if (changed) {
+                    loadAnalyticsDashboard();
+                }
+            } catch (err) {
+                // Backend unreachable ho toh localStorage analytics chalta rahega
+            }
+        }
+
+        function safeParseList(raw) {
+            if (!raw) return [];
+            try {
+                const arr = JSON.parse(raw);
+                return Array.isArray(arr) ? arr : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function getAllOrdersMerged() {
+            const adminFeed = safeParseList(localStorage.getItem("maimasalaAllCustomerOrders"));
+            const activeOrders = safeParseList(localStorage.getItem("orders"));
+            const completedOrders = safeParseList(localStorage.getItem("completedOrders")).map(o => ({
+                ...o,
+                status: o.status || "Delivered"
+            }));
+
+            const scopedOrders = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (!k) continue;
+                if (k.startsWith("orders__")) {
+                    scopedOrders.push(...safeParseList(localStorage.getItem(k)));
+                } else if (k.startsWith("completedOrders__")) {
+                    scopedOrders.push(...safeParseList(localStorage.getItem(k)).map(o => ({ ...o, status: o.status || "Delivered" })));
+                }
+            }
+
+            const seen = new Set();
+            const merged = [];
+            [...mongoOrdersCache, ...adminFeed, ...activeOrders, ...completedOrders, ...scopedOrders].forEach((ord, idx) => {
+                if (!ord || typeof ord !== "object") return;
+                const key = String(ord.id || ("ord-" + idx));
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    merged.push(ord);
+                }
+            });
+            return merged;
+        }
+
+        function getAllProductsMerged() {
+            const localProds = safeParseList(localStorage.getItem("adminProducts"));
+            const seen = new Set();
+            const merged = [];
+            [...mongoProductsCache, ...localProds].forEach((p, idx) => {
+                if (!p || typeof p !== "object") return;
+                const key = (p.name || ("prod-" + idx)).trim().toLowerCase();
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    merged.push(p);
+                }
+            });
+            return merged;
+        }
+
+        function loadAnalyticsDashboard() {
+            const allOrders = getAllOrdersMerged();
+            const adminProducts = getAllProductsMerged();
+
+            const deliveredOrders = allOrders.filter(o => (o.status || "").toLowerCase() === "delivered");
+            const activeOrders = allOrders.filter(o => (o.status || "").toLowerCase() !== "delivered");
+            const validOrders = allOrders.filter(o => (o.status || "").toLowerCase() !== "cancelled");
+            const totalRevenue = validOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+
+            const uniqueCustomers = new Set(
+                allOrders
+                    .map(o => (o.shipping?.phone || o.customerPhone || o.shipping?.name || o.customerName || "").trim().toLowerCase())
+                    .filter(Boolean)
+            );
+
+            const activeAdminProdCount = adminProducts.filter(p => p.stock === undefined || Number(p.stock) > 0).length;
+
+            document.getElementById("kpi-orders").textContent = allOrders.length;
+            document.getElementById("kpi-orders-sub").textContent = activeOrders.length + "A • " + deliveredOrders.length + "D";
+            document.getElementById("kpi-revenue").textContent = "₹" + totalRevenue.toLocaleString("en-IN");
+            document.getElementById("kpi-customers").textContent = uniqueCustomers.size;
+            document.getElementById("kpi-products").textContent = 2 + activeAdminProdCount;
+
+            buildSalesGraph(validOrders);
+            buildTopProducts(validOrders);
+            renderCustomerTable();
+        }
+
+        function buildSalesGraph(validOrders) {
+            const dateMap = {};
+            validOrders.forEach(ord => {
+                const dt = ord.date || "Unknown";
+                if (!dateMap[dt]) {
+                    dateMap[dt] = { revenue: 0, count: 0 };
+                }
+                dateMap[dt].revenue += Number(ord.total) || 0;
+                dateMap[dt].count += 1;
+            });
+
+            const labels = Object.keys(dateMap);
+            const revenues = labels.map(d => dateMap[d].revenue);
+            const counts = labels.map(d => dateMap[d].count);
+
+            const ctx = document.getElementById("salesChart");
+            if (!ctx || typeof Chart === "undefined") return;
+
+            if (salesChartInstance) {
+                salesChartInstance.destroy();
+            }
+
+            salesChartInstance = new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: labels.length ? labels : ["No Orders"],
+                    datasets: [
+                        {
+                            label: "Revenue (₹)",
+                            data: revenues.length ? revenues : [0],
+                            backgroundColor: "rgba(217, 83, 79, 0.85)",
+                            borderColor: "#d9534f",
+                            borderWidth: 1,
+                            borderRadius: 6,
+                            yAxisID: "y"
+                        },
+                        {
+                            label: "Orders",
+                            data: counts.length ? counts : [0],
+                            type: "line",
+                            borderColor: "#2563eb",
+                            backgroundColor: "#2563eb",
+                            tension: 0.3,
+                            yAxisID: "y1"
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, position: "left" },
+                        y1: {
+                            beginAtZero: true,
+                            position: "right",
+                            grid: { drawOnChartArea: false },
+                            ticks: { stepSize: 1 }
+                        }
+                    }
+                }
+            });
+        }
+
+        function buildTopProducts(validOrders) {
+            const container = document.getElementById("top-products-list");
+            if (!container) return;
+
+            const productStats = {};
+            validOrders.forEach(ord => {
+                (ord.items || []).forEach(item => {
+                    const name = item.name || "Unknown Spice";
+                    const qty = Number(item.qty) || 1;
+                    const amt = (Number(item.price) || 0) * qty;
+                    if (!productStats[name]) {
+                        productStats[name] = { qty: 0, revenue: 0 };
+                    }
+                    productStats[name].qty += qty;
+                    productStats[name].revenue += amt;
+                });
+            });
+
+            const sorted = Object.entries(productStats).sort((a, b) => b[1].qty - a[1].qty);
+
+            if (sorted.length === 0) {
+                container.innerHTML = `<p style="color: #64748b; font-size: 0.85rem;">No product sales recorded yet.</p>`;
+                return;
+            }
+
+            container.innerHTML = sorted.slice(0, 6).map(([name, info], i) => `
+                <div class="top-product-row">
+                    <div>
+                        <strong>${i + 1}. ${name}</strong>
+                        <div style="font-size: 0.74rem; color: #64748b;">Sold: ${info.qty} pack(s)</div>
+                    </div>
+                    <div style="font-weight: 700; color: #059669;">₹${info.revenue.toLocaleString("en-IN")}</div>
+                </div>
+            `).join("");
+        }
+
+        function renderCustomerTable() {
+            const tbody = document.getElementById("customer-sheet-body");
+            const query = (document.getElementById("sheet-search-input")?.value || "").trim().toLowerCase();
+            const allOrders = getAllOrdersMerged();
+
+            const filtered = allOrders.filter(ord => {
+                if (!query) return true;
+                const id = (ord.id || "").toLowerCase();
+                const name = (ord.shipping?.name || ord.customerName || "").toLowerCase();
+                const phone = (ord.shipping?.phone || ord.customerPhone || "").toLowerCase();
+                const date = (ord.date || "").toLowerCase();
+                const products = (ord.items || []).map(i => i.name || "").join(", ").toLowerCase();
+                return id.includes(query) || name.includes(query) || phone.includes(query) || date.includes(query) || products.includes(query);
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 18px; color: #64748b;">No matching customer records found.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((ord, idx) => {
+                const status = ord.status || "Confirmed";
+                const productNames = (ord.items || []).map(i => `${i.name} (₹${i.price})`).join(", ");
+
+                return `
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td><b>${ord.id || "-"}</b></td>
+                        <td><b>${ord.shipping?.name || ord.customerName || "N/A"}</b></td>
+                        <td>${ord.shipping?.phone || ord.customerPhone || "-"}</td>
+                        <td>${ord.date || "-"}</td>
+                        <td>${productNames || "-"}</td>
+                        <td style="font-weight: 700; color: #d9534f;">₹${ord.total || 0}</td>
+                        <td>${ord.payment || "COD"}</td>
+                        <td><span class="order-status ${status.toLowerCase()}">${status}</span></td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function downloadFormattedExcel() {
+            const allOrders = getAllOrdersMerged();
+            if (allOrders.length === 0) {
+                alert("Export karne ke liye koi order data nahi hai.");
+                return;
+            }
+
+            const headers = [
+                "S.No",
+                "Order ID",
+                "Customer Name",
+                "Phone Number",
+                "Address",
+                "Order Date",
+                "Products Ordered",
+                "Total Price",
+                "Payment Mode",
+                "Status"
+            ];
+
+            const asExcelText = function (val) {
+                const clean = String(val == null ? "" : val).replace(/"/g, '""');
+                return '="' + clean + '"';
+            };
+
+            const asPlainCsv = function (val) {
+                const clean = String(val == null ? "" : val).replace(/"/g, '""');
+                return '"' + clean + '"';
+            };
+
+            const rows = allOrders.map(function (ord, idx) {
+                const productsText = (ord.items || [])
+                    .map(function (i) { return (i.name || "Spice") + " (Rs." + (i.price || 0) + ")"; })
+                    .join(" | ");
+
+                const dateText = ord.date ? String(ord.date).trim() : "-";
+                const phoneText = ord.shipping && ord.shipping.phone ? String(ord.shipping.phone).trim() : (ord.customerPhone ? String(ord.customerPhone).trim() : "-");
+
+                return [
+                    asPlainCsv(idx + 1),
+                    asExcelText(ord.id || "-"),
+                    asPlainCsv(ord.shipping && ord.shipping.name ? ord.shipping.name : (ord.customerName || "N/A")),
+                    asExcelText(phoneText),
+                    asPlainCsv(ord.shipping && ord.shipping.address ? ord.shipping.address : "-"),
+                    asExcelText(dateText),
+                    asPlainCsv(productsText || "-"),
+                    asPlainCsv(ord.total || 0),
+                    asPlainCsv(ord.payment || "COD"),
+                    asPlainCsv(ord.status || "Confirmed")
+                ].join(",");
+            });
+
+            const csvContent = "\uFEFF" + [
+                headers.map(function (h) { return asPlainCsv(h); }).join(","),
+                ...rows
+            ].join("\r\n");
+
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "MaiMasala-Customer-Report-" + new Date().toISOString().slice(0, 10) + ".csv";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        }
+
+        function adminLogout() {
+            localStorage.removeItem("isAdminLoggedIn");
+            window.location.href = "login.html";
+        }
+    </script>
+    <script src="js/auto-sync.js"></script>
+    <script src="js/admin-bell.js"></script>
+</body>
+</html>

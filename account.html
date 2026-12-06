@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account - MaiMasala</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            margin: 0;
+            background: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #0f172a;
+            padding-bottom: 36px;
+        }
+        .acc-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 90;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 13px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .acc-topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .acc-back-btn {
+            background: transparent;
+            border: none;
+            color: #0f172a;
+            font-size: 1rem;
+            cursor: pointer;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .acc-back-btn:hover {
+            background: #f1f5f9;
+        }
+        .acc-page-title {
+            margin: 0;
+            font-size: 0.96rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: #0f172a;
+        }
+        .acc-cart-btn {
+            position: relative;
+            color: #0f172a;
+            text-decoration: none;
+            font-size: 1.2rem;
+            padding: 4px 6px;
+        }
+        .acc-cart-badge {
+            position: absolute;
+            top: -3px;
+            right: -5px;
+            background: #9333ea;
+            color: #ffffff;
+            font-size: 0.65rem;
+            font-weight: 800;
+            min-width: 17px;
+            height: 17px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 4px;
+        }
+        .acc-container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Profile Header Card */
+        .acc-profile-card {
+            background: #ffffff;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            cursor: pointer;
+        }
+        .acc-profile-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+        }
+        .acc-avatar-wrap {
+            position: relative;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: #fde68a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.45rem;
+            color: #92400e;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+        .acc-cam-badge {
+            position: absolute;
+            right: -2px;
+            bottom: -2px;
+            width: 21px;
+            height: 21px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.62rem;
+            color: #475569;
+        }
+        .acc-user-phone {
+            margin: 0;
+            font-size: 1.04rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .acc-user-sub {
+            margin: 3px 0 0;
+            font-size: 0.82rem;
+            color: #475569;
+            font-weight: 600;
+        }
+        .acc-user-email {
+            margin: 2px 0 0;
+            font-size: 0.76rem;
+            color: #64748b;
+            word-break: break-all;
+        }
+
+        /* Quick 2-Box Grid */
+        .acc-quick-grid {
+            background: #ffffff;
+            padding: 12px 16px 16px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .acc-quick-box {
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 15px 10px;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            color: #0f172a;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+        .acc-quick-box:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+        }
+        .acc-quick-box i {
+            font-size: 1.25rem;
+            color: #3b82f6;
+        }
+        .acc-quick-box span {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+        .acc-quick-sub {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #64748b;
+        }
+
+        /* Section Blocks */
+        .acc-section {
+            background: #ffffff;
+            margin-bottom: 10px;
+            padding: 14px 16px 4px;
+            border-top: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .acc-section-title {
+            margin: 0 0 8px;
+            font-size: 0.96rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .acc-list-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 2px;
+            border-bottom: 1px solid #f1f5f9;
+            text-decoration: none;
+            color: #0f172a;
+            cursor: pointer;
+            background: transparent;
+            width: 100%;
+            border-left: none;
+            border-right: none;
+            border-top: none;
+            text-align: left;
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+        .acc-list-item:last-child {
+            border-bottom: none;
+        }
+        .acc-item-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+        }
+        .acc-item-icon {
+            width: 24px;
+            text-align: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        .acc-pill-tag {
+            background: #f1f5f9;
+            color: #334155;
+            font-size: 0.76rem;
+            font-weight: 800;
+            padding: 3px 10px;
+            border-radius: 999px;
+            margin-left: 8px;
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .acc-pill-green {
+            background: #dcfce7;
+            color: #15803d;
+        }
+        .acc-pill-purple {
+            background: #f3e8ff;
+            color: #7e22ce;
+        }
+
+        /* Payment & Refund List Inside Modal */
+        .pay-history-list {
+            max-height: 260px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+            padding: 8px 10px;
+            margin-bottom: 10px;
+        }
+        .pay-history-item {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 8px;
+            font-size: 0.82rem;
+        }
+        .pay-history-item:last-child {
+            margin-bottom: 0;
+        }
+        .pay-badge-paid {
+            color: #15803d;
+            background: #dcfce7;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 800;
+        }
+        .pay-badge-cod {
+            color: #b45309;
+            background: #fef3c7;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 800;
+        }
+        .pay-badge-refund {
+            color: #1d4ed8;
+            background: #dbeafe;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 800;
+        }
+
+        /* Full-Screen Invite & Earn View */
+        .invite-sheet-overlay {
+            position: fixed;
+            inset: 0;
+            background: #f8fafc;
+            display: none;
+            flex-direction: column;
+            z-index: 250;
+            overflow-y: auto;
+        }
+        .invite-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 260;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 13px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .invite-wrap {
+            max-width: 600px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 14px 14px 90px;
+            box-sizing: border-box;
+        }
+        .invite-hero-card {
+            background: linear-gradient(180deg, #fdf4ff 0%, #ffffff 70%);
+            border: 1px solid #e9d5ff;
+            border-radius: 16px;
+            padding: 16px 14px;
+            text-align: center;
+            margin-bottom: 14px;
+        }
+        .invite-hero-title {
+            margin: 0;
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .invite-hero-big {
+            margin: 4px 0 14px;
+            font-size: 1.7rem;
+            font-weight: 900;
+            color: #0f172a;
+        }
+        .invite-steps-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            align-items: start;
+        }
+        .invite-step-box {
+            background: #ffffff;
+            border: 1px solid #f1f5f9;
+            border-radius: 12px;
+            padding: 10px 6px;
+            text-align: center;
+        }
+        .invite-step-circle {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            margin: 0 auto 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            font-weight: 800;
+        }
+        .invite-step-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #334155;
+            line-height: 1.3;
+        }
+
+        /* Invite Milestones Card */
+        .milestone-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 14px 12px;
+            margin-bottom: 14px;
+        }
+        .milestone-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: #334155;
+        }
+        .milestone-track {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+        .milestone-item {
+            min-width: 76px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .milestone-ring {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 2px solid #cbd5e1;
+            background: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            font-size: 0.88rem;
+            font-weight: 900;
+            color: #0f172a;
+        }
+        .milestone-ring.unlocked {
+            border-color: #16a34a;
+            background: #f0fdf4;
+            color: #15803d;
+        }
+        .milestone-lock {
+            font-size: 0.72rem;
+            color: #64748b;
+        }
+        .milestone-ring.unlocked .milestone-lock {
+            color: #16a34a;
+        }
+        .milestone-name {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #475569;
+            white-space: nowrap;
+        }
+
+        /* Contacts Section */
+        .contacts-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 14px;
+        }
+        .contacts-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .contacts-title {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .btn-pick-contacts {
+            background: #f3e8ff;
+            color: #7e22ce;
+            border: 1px solid #d8b4fe;
+            border-radius: 999px;
+            padding: 5px 10px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .contact-search-wrap {
+            position: relative;
+            margin-bottom: 12px;
+        }
+        .contact-search-wrap i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #64748b;
+            font-size: 0.88rem;
+        }
+        .contact-search-input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 12px 10px 36px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            color: #0f172a;
+            background: #ffffff;
+        }
+        .contact-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 2px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .contact-row:last-child {
+            border-bottom: none;
+        }
+        .contact-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+        .contact-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #f1f5f9;
+            color: #334155;
+            font-weight: 800;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .contact-name {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .contact-phone {
+            font-size: 0.8rem;
+            color: #475569;
+            margin-top: 2px;
+        }
+        .btn-invite-now {
+            background: #ffffff;
+            color: #9333ea;
+            border: 1.5px solid #d8b4fe;
+            border-radius: 999px;
+            padding: 7px 13px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .btn-invite-now.invited {
+            background: #fef3c7;
+            color: #b45309;
+            border-color: #fcd34d;
+        }
+
+        /* Sticky Bottom Invite Via Whatsapp Bar */
+        .invite-bottom-bar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 265;
+        }
+        .btn-invite-wa-main {
+            flex: 1;
+            background: #9333ea;
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 0.94rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-invite-share-circle {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1.5px solid #cbd5e1;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 1rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* Small Modals */
+        .acc-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 300;
+        }
+        .acc-modal-box {
+            background: #ffffff;
+            border-radius: 14px;
+            width: 100%;
+            max-width: 410px;
+            padding: 18px;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.2);
+        }
+        .acc-modal-box h3 {
+            margin: 0 0 10px;
+            font-size: 1rem;
+            color: #0f172a;
+        }
+        .acc-modal-label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 4px;
+        }
+        .acc-modal-input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 12px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+        .acc-modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .acc-btn-sec {
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            color: #0f172a;
+            font-size: 0.85rem;
+        }
+        .acc-btn-pri {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            background: #d9534f;
+            color: #ffffff;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .acc-btn-wa {
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: none;
+            background: #16a34a;
+            color: #ffffff;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Bar -->
+    <div class="acc-topbar">
+        <div class="acc-topbar-left">
+            <button type="button" class="acc-back-btn" onclick="window.location.href='index.html'" title="Back">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <h1 class="acc-page-title">ACCOUNT</h1>
+        </div>
+        <a href="cart.html" class="acc-cart-btn" title="Cart">
+            <i class="fa-solid fa-cart-shopping"></i>
+            <span class="acc-cart-badge" id="acc-cart-count">0</span>
+        </a>
+    </div>
+
+    <div class="acc-container">
+        <!-- Logged-in User Profile Header -->
+        <div class="acc-profile-card" onclick="handleProfileCardClick()">
+            <div class="acc-profile-left">
+                <div class="acc-avatar-wrap">
+                    <span id="acc-avatar-letter"><i class="fa-solid fa-user"></i></span>
+                    <span class="acc-cam-badge"><i class="fa-solid fa-camera"></i></span>
+                </div>
+                <div>
+                    <p class="acc-user-phone" id="acc-display-phone">Guest User</p>
+                    <p class="acc-user-sub" id="acc-display-name">Tap to Login / Edit Profile</p>
+                    <p class="acc-user-email" id="acc-display-email"></p>
+                </div>
+            </div>
+            <i class="fa-solid fa-chevron-right" style="color: #64748b;"></i>
+        </div>
+
+        <!-- 2 Quick Action Boxes -->
+        <div class="acc-quick-grid">
+            <button type="button" class="acc-quick-box" onclick="openHelpCentreModal()">
+                <i class="fa-solid fa-phone-volume"></i>
+                <span>Help Centre</span>
+                <span class="acc-quick-sub">8857824607</span>
+            </button>
+            <button type="button" class="acc-quick-box" onclick="openInviteEarnSheet()">
+                <i class="fa-solid fa-gift" style="color: #6366f1;"></i>
+                <span>Refer & Earn</span>
+                <span class="acc-quick-sub" id="acc-ref-quick-code">Invite & Earn ₹45</span>
+            </button>
+        </div>
+
+        <!-- My Payments -->
+        <div class="acc-section">
+            <h2 class="acc-section-title">My Payments</h2>
+            <button type="button" class="acc-list-item" onclick="openUpiModal()">
+                <div class="acc-item-left">
+                    <i class="fa-solid fa-building-columns acc-item-icon" style="color: #3b82f6;"></i>
+                    <span>Bank & UPI Details <span class="acc-pill-tag acc-pill-purple" id="acc-saved-upi-tag">Not Set</span></span>
+                </div>
+                <i class="fa-solid fa-chevron-right" style="color: #94a3b8; font-size: 0.8rem;"></i>
+            </button>
+            <button type="button" class="acc-list-item" onclick="openPaymentRefundModal()">
+                <div class="acc-item-left">
+                    <i class="fa-solid fa-credit-card acc-item-icon" style="color: #2563eb;"></i>
+                    <span>Payment & Refund <span class="acc-pill-tag" id="acc-pay-refund-tag">0</span></span>
+                </div>
+                <i class="fa-solid fa-chevron-right" style="color: #94a3b8; font-size: 0.8rem;"></i>
+            </button>
+        </div>
+
+        <!-- My Activity -->
+        <div class="acc-section">
+            <h2 class="acc-section-title">My Activity</h2>
+            <button type="button" class="acc-list-item" onclick="toggleLanguageChoice()">
+                <div class="acc-item-left">
+                    <i class="fa-solid fa-language acc-item-icon" style="color: #ec4899;"></i>
+                    <span>Change Language <span class="acc-pill-tag" id="acc-lang-tag">English</span></span>
+                </div>
+                <i class="fa-solid fa-chevron-right" style="color: #94a3b8; font-size: 0.8rem;"></i>
+            </button>
+            <button type="button" class="acc-list-item" onclick="window.location.href='orders.html'">
+                <div class="acc-item-left">
+                    <i class="fa-solid fa-box acc-item-icon" style="color: #d9534f;"></i>
+                    <span>My Orders <span class="acc-pill-tag" id="acc-orders-count-tag">0</span></span>
+                </div>
+                <i class="fa-solid fa-chevron-right" style="color: #94a3b8; font-size: 0.8rem;"></i>
+            </button>
+        </div>
+
+        <!-- Others -->
+        <div class="acc-section">
+            <h2 class="acc-section-title">Others</h2>
+            <button type="button" class="acc-list-item" onclick="openInviteEarnSheet()">
+                <div class="acc-item-left">
+                    <i class="fa-solid fa-wallet acc-item-icon" style="color: #9333ea;"></i>
+                    <span>MaiMasala Balance <span class="acc-pill-tag acc-pill-green" id="acc-wallet-balance-tag">₹0</span></span>
+                </div>
+                <i class="fa-solid fa-chevron-right" style="color: #94a3b8; font-size: 0.8rem;"></i>
+            </button>
+            <button type="button" class="acc-list-item" id="acc-auth-action-btn" style="display: none;" onclick="handleAccountAuthAction()">
+                <div class="acc-item-left">
+                    <i class="fa-solid fa-right-from-bracket acc-item-icon" id="acc-auth-action-icon" style="color: #dc2626;"></i>
+                    <span id="acc-auth-action-text" style="color: #dc2626;">Logout</span>
+                </div>
+            </button>
+        </div>
+    </div>
+
+    <!-- INVITE & EARN SCREEN -->
+    <div class="invite-sheet-overlay" id="invite-earn-sheet">
+        <div class="invite-topbar">
+            <div class="acc-topbar-left">
+                <button type="button" class="acc-back-btn" onclick="closeInviteEarnSheet()" title="Back">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <h2 class="acc-page-title">INVITE & EARN</h2>
+            </div>
+            <span class="acc-pill-tag" id="invite-code-badge">MM-GUEST-0000</span>
+        </div>
+
+        <div class="invite-wrap">
+            <!-- Hero + 3 Steps -->
+            <div class="invite-hero-card">
+                <p class="invite-hero-title">Invite New Friends</p>
+                <p class="invite-hero-big">Earn ₹45 Cash</p>
+                <div class="invite-steps-row">
+                    <div class="invite-step-box">
+                        <div class="invite-step-circle" style="background: #dbeafe; color: #2563eb;">
+                            <i class="fa-solid fa-share-nodes"></i>
+                        </div>
+                        <div class="invite-step-label">Share Product / Invite Link</div>
+                    </div>
+                    <div class="invite-step-box">
+                        <div class="invite-step-circle" style="background: #fef3c7; color: #d97706;">
+                            <i class="fa-solid fa-box-open"></i>
+                        </div>
+                        <div class="invite-step-label">Friend's 1st Order Delivered</div>
+                    </div>
+                    <div class="invite-step-box">
+                        <div class="invite-step-circle" style="background: #f3e8ff; color: #9333ea;">
+                            <i class="fa-solid fa-wallet"></i>
+                        </div>
+                        <div class="invite-step-label">Earn Cash in MaiMasala Balance</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Unlock Milestones (Sirf Delivered Order Ke Baad Unlock Honge) -->
+            <div class="milestone-card">
+                <div class="milestone-top-row">
+                    <span id="invite-success-status-text">0 Completed • 0/5 Unlocked</span>
+                    <span style="color: #15803d;" id="invite-wallet-summary">Balance: ₹0</span>
+                </div>
+                <div class="milestone-track" id="invite-milestones-track"></div>
+            </div>
+
+            <!-- Invite New Friends + Contacts -->
+            <div class="contacts-card">
+                <div class="contacts-header-row">
+                    <h3 class="contacts-title">Invite new friends</h3>
+                    <button type="button" class="btn-pick-contacts" onclick="pickDeviceContacts()">
+                        <i class="fa-solid fa-address-book"></i> Phone Contacts
+                    </button>
+                </div>
+
+                <div class="contact-search-wrap">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="contact-search-input" class="contact-search-input" placeholder="Search friends to invite" oninput="renderInviteContacts()">
+                </div>
+
+                <div id="invite-contacts-list"></div>
+            </div>
+        </div>
+
+        <!-- Sticky Bottom Bar -->
+        <div class="invite-bottom-bar">
+            <button type="button" class="btn-invite-wa-main" onclick="inviteViaWhatsappMain()">
+                <i class="fa-brands fa-whatsapp" style="font-size: 1.15rem;"></i>
+                <span>Invite Via Whatsapp</span>
+            </button>
+            <button type="button" class="btn-invite-share-circle" onclick="shareInviteLinkGeneral()" title="Share">
+                <i class="fa-solid fa-share-nodes"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Payment & Refund Modal -->
+    <div class="acc-modal-overlay" id="payment-refund-modal">
+        <div class="acc-modal-box">
+            <h3><i class="fa-solid fa-receipt" style="color: #2563eb;"></i> Payment & Refund History</h3>
+            <div class="pay-history-list" id="pay-refund-list-container"></div>
+            <div class="acc-modal-actions">
+                <a href="orders.html" class="acc-btn-sec">View All Orders</a>
+                <button type="button" class="acc-btn-pri" onclick="closeModals()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Help Centre Modal (8857824607) -->
+    <div class="acc-modal-overlay" id="help-centre-modal">
+        <div class="acc-modal-box">
+            <h3><i class="fa-solid fa-headset" style="color: #2563eb;"></i> MaiMasala Help Centre</h3>
+            <p style="font-size: 0.88rem; color: #334155; line-height: 1.5; margin: 0 0 8px;">
+                Kisi bhi order, masala box pack, ya delivery inquiry ke liye sampark karein:
+            </p>
+            <div style="background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; font-weight: 800; font-size: 1rem; color: #0f172a; margin-bottom: 12px;">
+                <i class="fa-solid fa-phone" style="color: #16a34a;"></i> +91 8857824607
+            </div>
+            <div class="acc-modal-actions">
+                <a href="tel:+918857824607" class="acc-btn-pri">
+                    <i class="fa-solid fa-phone"></i> Call Now
+                </a>
+                <a href="https://wa.me/918857824607" target="_blank" class="acc-btn-wa">
+                    <i class="fa-brands fa-whatsapp"></i> WhatsApp
+                </a>
+                <button type="button" class="acc-btn-sec" onclick="closeModals()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Profile Modal -->
+    <div class="acc-modal-overlay" id="profile-modal">
+        <div class="acc-modal-box">
+            <h3>Edit Profile Details</h3>
+            <input type="text" id="edit-prof-name" class="acc-modal-input" placeholder="Enter your full name">
+            <input type="tel" id="edit-prof-phone" class="acc-modal-input" placeholder="Enter 10-digit mobile number">
+            <input type="email" id="edit-prof-email" class="acc-modal-input" placeholder="Enter email (optional)">
+            <div class="acc-modal-actions">
+                <button type="button" class="acc-btn-sec" onclick="closeModals()">Cancel</button>
+                <button type="button" class="acc-btn-pri" onclick="saveProfileDetails()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bank & UPI Modal -->
+    <div class="acc-modal-overlay" id="upi-modal">
+        <div class="acc-modal-box">
+            <h3><i class="fa-solid fa-building-columns" style="color: #3b82f6;"></i> Bank & UPI Details</h3>
+            <label for="edit-upi-id" class="acc-modal-label">User UPI ID</label>
+            <input type="text" id="edit-upi-id" class="acc-modal-input" placeholder="Enter UPI ID (e.g. name@okaxis)">
+            <label for="edit-bank-holder" class="acc-modal-label">Account Holder / Bank Name (Optional)</label>
+            <input type="text" id="edit-bank-holder" class="acc-modal-input" placeholder="e.g. Tanmay Deshmukh - SBI">
+            <div class="acc-modal-actions">
+                <button type="button" class="acc-btn-sec" onclick="closeModals()">Cancel</button>
+                <button type="button" class="acc-btn-pri" onclick="saveUpiDetails()">Save UPI</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Popup Modal -->
+    <div class="acc-modal-overlay" id="info-modal">
+        <div class="acc-modal-box">
+            <h3 id="info-modal-title">Info</h3>
+            <p id="info-modal-body" style="font-size: 0.88rem; color: #475569; line-height: 1.5; margin: 0 0 12px; white-space: pre-line;"></p>
+            <div class="acc-modal-actions">
+                <button type="button" class="acc-btn-pri" onclick="closeModals()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
+        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
+        const API_BASE_URL = window.MAIMASALA_API_BASE || "http://localhost:5000/api";
+
+        const REF_BONUS_AMOUNT = 45;
+        const REF_REGISTRY_KEY = "maimasalaReferralRegistry";
+        const ACTIVE_REF_KEY = "maimasalaActiveRefCode";
+
+        const DEFAULT_CONTACTS = [
+            { name: "Aai", phone: "+919356401219" },
+            { name: "Aaji", phone: "+918381080450" },
+            { name: "Aappa", phone: "+918766690608" },
+            { name: "Rahul Deshmukh", phone: "+919823011223" },
+            { name: "Priya Sharma", phone: "+919765432110" }
+        ];
+
+        function getLoggedInUserRecord() {
+            const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+            const isUserLoggedIn = localStorage.getItem("isUserLoggedIn") === "true";
+            if (!currentUser || !isUserLoggedIn) return null;
+
+            const usersList = JSON.parse(localStorage.getItem("users")) || [];
+            const matched = usersList.find(u =>
+                (currentUser.email && u.email === currentUser.email) ||
+                (currentUser.phone && u.phone === currentUser.phone)
+            );
+            return matched ? { ...matched, ...currentUser } : currentUser;
+        }
+
+        function getCurrentUserScopeId() {
+            const user = getLoggedInUserRecord();
+            if (!user) return "guest";
+            const rawId = (user.phone || user.email || user.name || "guest")
+                .toString()
+                .trim()
+                .toLowerCase()
+                .replace(/[^a-z0-9]/g, "");
+            return rawId || "guest";
+        }
+
+        function uKey(baseKey) {
+            return `${baseKey}__${getCurrentUserScopeId()}`;
+        }
+
+        async function syncUserOrdersFromMongoDB() {
+            const scopeId = getCurrentUserScopeId();
+            const user = getLoggedInUserRecord();
+            if (!user || scopeId === "guest") return false;
+
+            try {
+                const res = await fetch(`${API_BASE_URL}/orders`);
+                if (!res.ok) return false;
+                const allRemote = await res.json();
+                if (!Array.isArray(allRemote)) return false;
+
+                const cleanUserPhone = String(user.phone || "").replace(/\D/g, "");
+                const mine = allRemote.filter(ord => {
+                    if (!ord || typeof ord !== "object") return false;
+                    if (ord.customerId && String(ord.customerId) === scopeId) return true;
+                    const ordPhone = String((ord.shipping && ord.shipping.phone) || ord.customerPhone || "").replace(/\D/g, "");
+                    return cleanUserPhone && ordPhone && cleanUserPhone === ordPhone;
+                });
+
+                if (mine.length === 0) return false;
+
+                const ordersKey = uKey("orders");
+                const localList = JSON.parse(localStorage.getItem(ordersKey)) || [];
+                const map = new Map();
+
+                localList.forEach(o => {
+                    if (o && o.id) map.set(String(o.id), o);
+                });
+
+                mine.forEach(remoteOrd => {
+                    const oid = String(remoteOrd.id || "");
+                    if (!oid) return;
+                    const prev = map.get(oid) || {};
+                    map.set(oid, {
+                        ...prev,
+                        ...remoteOrd,
+                        id: oid,
+                        referralBonusClaimed: Boolean(prev.referralBonusClaimed || remoteOrd.referralBonusClaimed)
+                    });
+                });
+
+                localStorage.setItem(ordersKey, JSON.stringify(Array.from(map.values())));
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        function getOrCreateUserReferralCode(userObj) {
+            const registry = JSON.parse(localStorage.getItem(REF_REGISTRY_KEY)) || {};
+            const ownerKey = (userObj && (userObj.email || userObj.phone || userObj.name)) || "guest_user";
+            const ownerName = (userObj && userObj.name) || "Guest User";
+
+            if (registry[ownerKey] && registry[ownerKey].code) {
+                registry[ownerKey].name = ownerName;
+                localStorage.setItem(REF_REGISTRY_KEY, JSON.stringify(registry));
+                return registry[ownerKey].code;
+            }
+
+            const cleanPart = ownerName.replace(/[^a-zA-Z]/g, "").toUpperCase().slice(0, 5) || "USER";
+            const randNum = Math.floor(1000 + Math.random() * 9000);
+            const code = `MM-${cleanPart}-${randNum}`;
+
+            registry[ownerKey] = {
+                code,
+                name: ownerName,
+                phone: (userObj && userObj.phone) || "",
+                email: (userObj && userObj.email) || "",
+                balance: Number(registry[ownerKey]?.balance || 0)
+            };
+            localStorage.setItem(REF_REGISTRY_KEY, JSON.stringify(registry));
+            return code;
+        }
+
+        function findSenderNameByCode(code) {
+            const registry = JSON.parse(localStorage.getItem(REF_REGISTRY_KEY)) || {};
+            for (const entry of Object.values(registry)) {
+                if (entry && entry.code === code) {
+                    return entry.name || code;
+                }
+            }
+            return code;
+        }
+
+        function addReferralLogEntry(senderCode, referredUserName, orderId, delivered) {
+            const logsKey = uKey("maimasalaReferralLogs");
+            const logs = JSON.parse(localStorage.getItem(logsKey)) || [];
+            const senderName = findSenderNameByCode(senderCode);
+            const existingIdx = logs.findIndex(item => item.orderId && orderId && item.orderId === orderId);
+
+            if (existingIdx > -1) {
+                if (delivered && !logs[existingIdx].credited) {
+                    logs[existingIdx].status = "Delivered";
+                    logs[existingIdx].credited = true;
+                    logs[existingIdx].bonusEarned = REF_BONUS_AMOUNT;
+                    logs[existingIdx].updatedAt = new Date().toLocaleString();
+                    localStorage.setItem(logsKey, JSON.stringify(logs));
+                    return true;
+                }
+                return false;
+            }
+
+            logs.unshift({
+                id: "REF" + Math.floor(100000 + Math.random() * 900000),
+                orderId: orderId || ("ORD-" + Math.floor(10000 + Math.random() * 90000)),
+                code: senderCode,
+                sentBy: senderName,
+                referredUser: referredUserName || "Referred User",
+                status: delivered ? "Delivered" : "Order Pending Delivery",
+                credited: Boolean(delivered),
+                bonusEarned: delivered ? REF_BONUS_AMOUNT : 0,
+                time: new Date().toLocaleString()
+            });
+            localStorage.setItem(logsKey, JSON.stringify(logs));
+            return Boolean(delivered);
+        }
+
+        function creditBonusAmount(senderCode) {
+            const walletKey = uKey("maimasalaWalletBalance");
+            const registry = JSON.parse(localStorage.getItem(REF_REGISTRY_KEY)) || {};
+            const currentBal = Number(localStorage.getItem(walletKey)) || 0;
+            localStorage.setItem(walletKey, String(currentBal + REF_BONUS_AMOUNT));
+
+            for (const [k, entry] of Object.entries(registry)) {
+                if (entry && entry.code === senderCode) {
+                    registry[k].balance = Number(registry[k].balance || 0) + REF_BONUS_AMOUNT;
+                    localStorage.setItem(REF_REGISTRY_KEY, JSON.stringify(registry));
+                    break;
+                }
+            }
+        }
+
+        function processDeliveredOrdersForReferrals() {
+            const ordersKey = uKey("orders");
+            const orders = JSON.parse(localStorage.getItem(ordersKey)) || [];
+            let ordersUpdated = false;
+
+            orders.forEach(ord => {
+                const refCode = (ord.referredByCode || "").trim().toUpperCase();
+                if (!refCode) return;
+
+                const referredUserName = (ord.shipping && ord.shipping.name) || "Referred Buyer";
+                const isDelivered = String(ord.status || "").trim().toLowerCase() === "delivered";
+
+                if (!isDelivered) {
+                    addReferralLogEntry(refCode, referredUserName, ord.id, false);
+                    return;
+                }
+
+                if (!ord.referralBonusClaimed) {
+                    addReferralLogEntry(refCode, referredUserName, ord.id, true);
+                    creditBonusAmount(refCode);
+                    ord.referralBonusClaimed = true;
+                    ordersUpdated = true;
+                }
+            });
+
+            if (ordersUpdated) {
+                localStorage.setItem(ordersKey, JSON.stringify(orders));
+            }
+        }
+
+        function captureIncomingReferralLink() {
+            const params = new URLSearchParams(window.location.search);
+            const refCode = (params.get("ref") || "").trim().toUpperCase();
+            if (refCode) {
+                localStorage.setItem(ACTIVE_REF_KEY, refCode);
+            }
+        }
+
+        function getCompletedDeliveredReferralCount() {
+            const logs = JSON.parse(localStorage.getItem(uKey("maimasalaReferralLogs"))) || [];
+            return logs.filter(item =>
+                item.credited || String(item.status || "").trim().toLowerCase() === "delivered"
+            ).length;
+        }
+
+        function markInviteSentOnly(contactPhone) {
+            if (!contactPhone) return;
+            const invitedKey = uKey("maimasalaInvitedPhones");
+            const invited = JSON.parse(localStorage.getItem(invitedKey)) || [];
+            if (!invited.includes(contactPhone)) {
+                invited.push(contactPhone);
+                localStorage.setItem(invitedKey, JSON.stringify(invited));
+            }
+            renderInviteContacts();
+        }
+
+        function renderMilestones() {
+            const track = document.getElementById("invite-milestones-track");
+            const statusEl = document.getElementById("invite-success-status-text");
+            const walletSummaryEl = document.getElementById("invite-wallet-summary");
+            if (!track) return;
+
+            const completedCount = getCompletedDeliveredReferralCount();
+            const unlockedCount = Math.min(5, completedCount);
+            const walletAmt = Number(localStorage.getItem(uKey("maimasalaWalletBalance"))) || 0;
+
+            if (statusEl) {
+                statusEl.textContent = `${completedCount} Delivered • ${unlockedCount}/5 Unlocked`;
+            }
+            if (walletSummaryEl) {
+                walletSummaryEl.textContent = `Balance: ₹${walletAmt}`;
+            }
+
+            const labels = ["1st Invite", "2nd Invite", "3rd Invite", "4th Invite", "5th Invite"];
+            track.innerHTML = labels.map((label, idx) => {
+                const isUnlocked = idx < unlockedCount;
+                return `
+                    <div class="milestone-item">
+                        <div class="milestone-ring ${isUnlocked ? "unlocked" : ""}">
+                            <span>₹${REF_BONUS_AMOUNT}</span>
+                            <i class="fa-solid ${isUnlocked ? "fa-circle-check" : "fa-lock"} milestone-lock"></i>
+                        </div>
+                        <span class="milestone-name">${label}</span>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function getAllInviteContacts() {
+            const picked = JSON.parse(localStorage.getItem(uKey("maimasalaDeviceContacts"))) || [];
+            const combined = [...picked, ...DEFAULT_CONTACTS];
+            const seen = new Set();
+            return combined.filter(c => {
+                const key = (c.phone || "").replace(/\D/g, "") + (c.name || "").toLowerCase();
+                if (!key || seen.has(key)) return false;
+                seen.add(key);
+                return true;
+            });
+        }
+
+        function renderInviteContacts() {
+            const listEl = document.getElementById("invite-contacts-list");
+            const searchVal = (document.getElementById("contact-search-input")?.value || "").trim().toLowerCase();
+            if (!listEl) return;
+
+            const invitedPhones = JSON.parse(localStorage.getItem(uKey("maimasalaInvitedPhones"))) || [];
+            const contacts = getAllInviteContacts().filter(c =>
+                !searchVal ||
+                (c.name || "").toLowerCase().includes(searchVal) ||
+                (c.phone || "").toLowerCase().includes(searchVal)
+            );
+
+            if (contacts.length === 0) {
+                listEl.innerHTML = `<div style="padding:12px 4px; color:#64748b; font-size:0.85rem;">Koi contact nahi mila.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = contacts.map(c => {
+                const isInvited = invitedPhones.includes(c.phone);
+                const firstLetter = (c.name || "U").trim().charAt(0).toUpperCase();
+                return `
+                    <div class="contact-row">
+                        <div class="contact-left">
+                            <div class="contact-avatar">${firstLetter}</div>
+                            <div>
+                                <div class="contact-name">${c.name}</div>
+                                <div class="contact-phone">${c.phone}</div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-invite-now ${isInvited ? "invited" : ""}" onclick="inviteSingleContact('${encodeURIComponent(c.name)}', '${encodeURIComponent(c.phone)}')">
+                            <i class="fa-brands fa-whatsapp"></i>
+                            <span>${isInvited ? "Sent" : "Invite Now"}</span>
+                        </button>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function getReferralShareLink() {
+            const user = getLoggedInUserRecord();
+            const code = getOrCreateUserReferralCode(user);
+            const baseUrl = window.location.origin && window.location.origin !== "null"
+                ? `${window.location.origin}/index.html`
+                : window.location.href.split("?")[0];
+            return { code, url: `${baseUrl}?ref=${encodeURIComponent(code)}` };
+        }
+
+        function inviteSingleContact(encodedName, encodedPhone) {
+            const name = decodeURIComponent(encodedName || "Friend");
+            const phone = decodeURIComponent(encodedPhone || "");
+            const cleanDigits = phone.replace(/\D/g, "");
+            const waNumber = cleanDigits.length === 10 ? `91${cleanDigits}` : cleanDigits;
+            const { code, url } = getReferralShareLink();
+            const text = `Hi ${name}! MaiMasala par fresh masale order karein. Mera Referral Code: ${code} — Link: ${url}`;
+
+            markInviteSentOnly(phone);
+            const waUrl = waNumber
+                ? `https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`
+                : `https://wa.me/?text=${encodeURIComponent(text)}`;
+            window.open(waUrl, "_blank", "noopener,noreferrer");
+        }
+
+        function inviteViaWhatsappMain() {
+            const { code, url } = getReferralShareLink();
+            const text = `MaiMasala par fresh masale order karein! Mera Referral Code: ${code} — Link: ${url}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+        }
+
+        function copyWithTextarea(text) {
+            try {
+                const ta = document.createElement("textarea");
+                ta.value = text;
+                ta.setAttribute("readonly", "");
+                ta.style.position = "fixed";
+                ta.style.left = "-9999px";
+                document.body.appendChild(ta);
+                ta.select();
+                ta.setSelectionRange(0, text.length);
+                const ok = document.execCommand("copy");
+                document.body.removeChild(ta);
+                return ok;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function shareInviteLinkGeneral() {
+            const { code, url } = getReferralShareLink();
+            const shareText = `MaiMasala par fresh masale order karein! Mera Referral Code: ${code} — Link: ${url}`;
+
+            if (navigator.share && window.isSecureContext) {
+                try {
+                    await navigator.share({
+                        title: "MaiMasala Invite & Earn",
+                        text: shareText,
+                        url
+                    });
+                    return;
+                } catch (err) {
+                    if (err && err.name === "AbortError") return;
+                }
+            }
+
+            copyWithTextarea(shareText);
+            window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, "_blank", "noopener,noreferrer");
+        }
+
+        async function pickDeviceContacts() {
+            if (navigator.contacts && typeof navigator.contacts.select === "function") {
+                try {
+                    const selected = await navigator.contacts.select(["name", "tel"], { multiple: true });
+                    if (Array.isArray(selected) && selected.length > 0) {
+                        const contactsKey = uKey("maimasalaDeviceContacts");
+                        const existing = JSON.parse(localStorage.getItem(contactsKey)) || [];
+                        selected.forEach(item => {
+                            const n = (item.name && item.name[0]) || "Contact";
+                            const p = (item.tel && item.tel[0]) || "";
+                            if (p) existing.unshift({ name: n, phone: p });
+                        });
+                        localStorage.setItem(contactsKey, JSON.stringify(existing));
+                        renderInviteContacts();
+                        return;
+                    }
+                } catch (e) {}
+            }
+            showInfoPopup("Phone Contacts", "Is browser/device me direct contact picker available nahi hai; neeche di gayi contacts list se 'Invite Now' dabayein.");
+        }
+
+        function openInviteEarnSheet() {
+            loadAccountData();
+            document.getElementById("invite-earn-sheet").style.display = "flex";
+        }
+
+        function closeInviteEarnSheet() {
+            document.getElementById("invite-earn-sheet").style.display = "none";
+            loadAccountData();
+        }
+
+        function isRefundedOrder(ord) {
+            const st = String(ord.status || "").trim().toLowerCase();
+            const paySt = String(ord.paymentStatus || "").trim().toLowerCase();
+            return st === "refunded" || st === "cancelled" || paySt.includes("refund");
+        }
+
+        function renderPaymentRefundList() {
+            const container = document.getElementById("pay-refund-list-container");
+            if (!container) return;
+
+            const orders = JSON.parse(localStorage.getItem(uKey("orders"))) || [];
+            const savedUpi = (localStorage.getItem(uKey("maimasalaUserUpi")) || "").trim();
+
+            if (orders.length === 0) {
+                container.innerHTML = `<div style="padding:12px; color:#64748b; font-size:0.84rem;">Abhi tak koi payment ya refund record nahi mila.</div>`;
+                return;
+            }
+
+            container.innerHTML = orders.map(ord => {
+                const refunded = isRefundedOrder(ord);
+                const mode = ord.payment || "Online";
+                const amt = Number(ord.total || 0);
+                const badgeClass = refunded
+                    ? "pay-badge-refund"
+                    : (mode.toLowerCase() === "cod" ? "pay-badge-cod" : "pay-badge-paid");
+                const statusLabel = refunded
+                    ? `Refunded${savedUpi ? ` (${savedUpi})` : ""}`
+                    : (mode.toLowerCase() === "cod" ? "COD" : (ord.paymentStatus || "Paid"));
+
+                return `
+                    <div class="pay-history-item">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                            <b>Order #${ord.id}</b>
+                            <span class="${badgeClass}">${statusLabel}</span>
+                        </div>
+                        <div style="margin-top:4px; color:#334155;">
+                            <b>Amount:</b> ₹${amt} • <b>Mode:</b> ${mode}
+                        </div>
+                        <div style="margin-top:2px; font-size:0.74rem; color:#64748b;">
+                            Date: ${ord.date || "Recent"} • Order Status: ${ord.status || "Confirmed"}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function openPaymentRefundModal() {
+            renderPaymentRefundList();
+            document.getElementById("payment-refund-modal").style.display = "flex";
+        }
+
+        function renderAccountUIOnly() {
+            processDeliveredOrdersForReferrals();
+
+            const cart = JSON.parse(localStorage.getItem(uKey("cart"))) || [];
+            const totalCart = cart.reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
+            document.getElementById("acc-cart-count").textContent = totalCart;
+
+            const orders = JSON.parse(localStorage.getItem(uKey("orders"))) || [];
+            document.getElementById("acc-orders-count-tag").textContent = orders.length;
+
+            const refundCount = orders.filter(isRefundedOrder).length;
+            const payRefundTag = document.getElementById("acc-pay-refund-tag");
+            if (payRefundTag) {
+                payRefundTag.textContent = refundCount > 0 ? `${orders.length} • ${refundCount} Refund` : `${orders.length} Paid`;
+            }
+
+            const savedUpi = (localStorage.getItem(uKey("maimasalaUserUpi")) || "").trim();
+            const savedUpiTag = document.getElementById("acc-saved-upi-tag");
+            if (savedUpiTag) {
+                savedUpiTag.textContent = savedUpi || "Not Set";
+            }
+
+            const user = getLoggedInUserRecord();
+            const phoneEl = document.getElementById("acc-display-phone");
+            const nameEl = document.getElementById("acc-display-name");
+            const emailEl = document.getElementById("acc-display-email");
+            const avatarEl = document.getElementById("acc-avatar-letter");
+            const authBtnEl = document.getElementById("acc-auth-action-btn");
+            const authTextEl = document.getElementById("acc-auth-action-text");
+            const authIconEl = document.getElementById("acc-auth-action-icon");
+
+            if (user) {
+                const rawPhone = (user.phone || "").trim();
+                const displayPhone = rawPhone
+                    ? (rawPhone.startsWith("+91") ? rawPhone : `+91${rawPhone}`)
+                    : (user.name || "Logged In User");
+
+                phoneEl.textContent = displayPhone;
+                nameEl.textContent = user.name || "MaiMasala Member";
+                emailEl.textContent = user.email ? user.email : "";
+
+                if (user.name) {
+                    avatarEl.textContent = user.name.trim().charAt(0).toUpperCase();
+                }
+
+                if (authBtnEl) authBtnEl.style.display = "flex";
+                authTextEl.textContent = "Logout";
+                authTextEl.style.color = "#dc2626";
+                authIconEl.className = "fa-solid fa-right-from-bracket acc-item-icon";
+                authIconEl.style.color = "#dc2626";
+            } else {
+                phoneEl.textContent = "Guest User";
+                nameEl.textContent = "Tap here to Login / Create Account";
+                emailEl.textContent = "";
+                avatarEl.innerHTML = `<i class="fa-solid fa-user"></i>`;
+
+                if (authBtnEl) authBtnEl.style.display = "none";
+            }
+
+            const myCode = getOrCreateUserReferralCode(user);
+            document.getElementById("acc-ref-quick-code").textContent = myCode;
+            document.getElementById("invite-code-badge").textContent = myCode;
+
+            const walletAmt = Number(localStorage.getItem(uKey("maimasalaWalletBalance"))) || 0;
+            document.getElementById("acc-wallet-balance-tag").textContent = `₹${walletAmt}`;
+
+            const savedLang = localStorage.getItem(uKey("maimasalaLang")) || "English";
+            document.getElementById("acc-lang-tag").textContent = savedLang;
+
+            renderMilestones();
+            renderInviteContacts();
+        }
+
+        async function loadAccountData() {
+            captureIncomingReferralLink();
+            renderAccountUIOnly();
+
+            const didSync = await syncUserOrdersFromMongoDB();
+            if (didSync) {
+                renderAccountUIOnly();
+            }
+        }
+
+        function handleProfileCardClick() {
+            const user = getLoggedInUserRecord();
+            if (!user) {
+                window.location.href = "login.html";
+                return;
+            }
+            document.getElementById("edit-prof-name").value = user.name || "";
+            document.getElementById("edit-prof-phone").value = user.phone || "";
+            document.getElementById("edit-prof-email").value = user.email || "";
+            document.getElementById("profile-modal").style.display = "flex";
+        }
+
+        function saveProfileDetails() {
+            const name = document.getElementById("edit-prof-name").value.trim();
+            const phone = document.getElementById("edit-prof-phone").value.trim();
+            const email = document.getElementById("edit-prof-email").value.trim();
+
+            if (!name || !phone) {
+                alert("Kripya Name aur Phone Number dalein.");
+                return;
+            }
+
+            const existing = getLoggedInUserRecord() || {};
+            const updatedUser = { ...existing, name, phone, email };
+            localStorage.setItem("currentUser", JSON.stringify(updatedUser));
+            localStorage.setItem("isUserLoggedIn", "true");
+
+            let usersList = JSON.parse(localStorage.getItem("users")) || [];
+            const idx = usersList.findIndex(u =>
+                (existing.email && u.email === existing.email) ||
+                (existing.phone && u.phone === existing.phone)
+            );
+            if (idx > -1) {
+                usersList[idx] = { ...usersList[idx], name, phone, email };
+                localStorage.setItem("users", JSON.stringify(usersList));
+            }
+
+            getOrCreateUserReferralCode(updatedUser);
+            closeModals();
+            loadAccountData();
+        }
+
+        function openHelpCentreModal() {
+            document.getElementById("help-centre-modal").style.display = "flex";
+        }
+
+        function openUpiModal() {
+            document.getElementById("edit-upi-id").value = localStorage.getItem(uKey("maimasalaUserUpi")) || "";
+            document.getElementById("edit-bank-holder").value = localStorage.getItem(uKey("maimasalaBankAccount")) || "";
+            document.getElementById("upi-modal").style.display = "flex";
+        }
+
+        function saveUpiDetails() {
+            const upi = document.getElementById("edit-upi-id").value.trim();
+            const bankHolder = document.getElementById("edit-bank-holder").value.trim();
+
+            if (!upi) {
+                alert("Kripya apni UPI ID dalein.");
+                return;
+            }
+
+            localStorage.setItem(uKey("maimasalaUserUpi"), upi);
+            localStorage.setItem(uKey("maimasalaBankAccount"), bankHolder);
+            closeModals();
+            loadAccountData();
+            showInfoPopup("Saved", `UPI ID (${upi}) save ho gayi hai${bankHolder ? `\nBank / Holder: ${bankHolder}` : ""}.`);
+        }
+
+        function toggleLanguageChoice() {
+            const langKey = uKey("maimasalaLang");
+            const current = localStorage.getItem(langKey) || "English";
+            const next = current === "English" ? "हिंदी / मराठी" : "English";
+            localStorage.setItem(langKey, next);
+            document.getElementById("acc-lang-tag").textContent = next;
+        }
+
+        function showInfoPopup(title, body) {
+            document.getElementById("info-modal-title").textContent = title;
+            document.getElementById("info-modal-body").textContent = body;
+            document.getElementById("info-modal").style.display = "flex";
+        }
+
+        function closeModals() {
+            document.querySelectorAll(".acc-modal-overlay").forEach(el => el.style.display = "none");
+        }
+
+        function handleAccountAuthAction() {
+            const user = getLoggedInUserRecord();
+            if (user) {
+                localStorage.removeItem("currentUser");
+                localStorage.removeItem("isUserLoggedIn");
+                alert("Aap logout ho gaye hain.");
+                window.location.replace("login.html");
+            } else {
+                window.location.href = "login.html";
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", loadAccountData);
+    </script>
+    <script src="js/auto-sync.js"></script>
+    <script src="js/admin-bell.js"></script>
+</body>
+</html>

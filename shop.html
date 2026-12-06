@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shop All Spices - MaiMasala</title>
+    <!-- CSS Link -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .shop-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .shop-header-row h2 {
+            margin: 0 !important;
+        }
+        .shop-mode-toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            border: 1.5px solid #cbd5e1;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .shop-mode-toggle-btn.active {
+            background: #d9534f;
+            border-color: #d9534f;
+            color: #ffffff;
+        }
+        .viewed-empty-box {
+            grid-column: 1 / -1;
+            background: #ffffff;
+            border: 1px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 28px 18px;
+            text-align: center;
+            color: #475569;
+        }
+        .viewed-empty-box i {
+            font-size: 1.8rem;
+            color: #d9534f;
+            margin-bottom: 8px;
+            display: block;
+        }
+        .viewed-empty-box p {
+            margin: 0 0 14px;
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+        .btn-go-home-shop {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 18px;
+            border-radius: 999px;
+            background: #d9534f;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="navbar">
+        <div class="logo">
+            <a href="index.html">
+                <img src="images/logo.png" alt="MaiMasala Logo" class="logo-img">
+                <span class="logo-text">MaiMasala <small></small></span>
+            </a>
+        </div>
+        <div class="nav-right">
+            <a href="cart.html" class="cart-icon">
+                <i class="fa-solid fa-cart-shopping"></i> 
+                <span id="cart-count">0</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Shop Page Content Container -->
+    <section class="featured-products">
+        <div class="shop-header-row">
+            <h2 id="shop-section-heading"><i class="fa-solid fa-clock-rotate-left"></i> Recently Viewed Spices</h2>
+            <button type="button" id="toggle-all-catalog-btn" class="shop-mode-toggle-btn" onclick="toggleCatalogMode()">
+                <i class="fa-solid fa-border-all"></i>
+                <span id="toggle-catalog-label">Show All Spices</span>
+            </button>
+        </div>
+        <div class="product-grid" id="shop-product-grid"></div>
+    </section>
+
+    <!-- JS Links -->
+    <script src="js/main.js"></script>
+    <script src="js/cart.js"></script>
+    <script>
+        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
+        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
+        const API_BASE_URL = window.MAIMASALA_API_BASE || "http://localhost:5000/api";
+
+        const DEFAULT_SHOP_CATALOG = [
+            {
+                name: "Royal Garam Masala",
+                price: 149,
+                image: "images/products/vola.png",
+                url: "product-detail.html?name=Royal%20Garam%20Masala&price=149&img=images/products/vola.png"
+            },
+            {
+                name: "Pure Haldi Powder",
+                price: 99,
+                image: "images/products/biryani.png",
+                url: "product-detail.html?name=Pure%20Haldi%20Powder&price=99&img=images/products/biryani.png"
+            }
+        ];
+
+        let showAllSpicesCatalog = false;
+
+        async function syncShopProductsFromMongoDB() {
+            try {
+                const res = await fetch(`${API_BASE_URL}/products`);
+                if (!res.ok) return;
+                const remoteList = await res.json();
+                if (!Array.isArray(remoteList) || remoteList.length === 0) return;
+
+                let localList = [];
+                try {
+                    localList = JSON.parse(localStorage.getItem("adminProducts")) || [];
+                    if (!Array.isArray(localList)) localList = [];
+                } catch (e) {
+                    localList = [];
+                }
+
+                const byName = new Map();
+                localList.forEach(p => {
+                    if (p && p.name) byName.set(String(p.name).trim().toLowerCase(), p);
+                });
+                remoteList.forEach(rp => {
+                    if (rp && rp.name) {
+                        const key = String(rp.name).trim().toLowerCase();
+                        const prev = byName.get(key) || {};
+                        byName.set(key, { ...prev, ...rp });
+                    }
+                });
+
+                localStorage.setItem("adminProducts", JSON.stringify(Array.from(byName.values())));
+                renderShopPage();
+            } catch (err) {
+                // Backend unreachable ho toh localStorage products chalte rahenge
+            }
+        }
+
+        function getShopUserScopeId() {
+            try {
+                const isLoggedIn = localStorage.getItem("isUserLoggedIn") === "true";
+                const user = JSON.parse(localStorage.getItem("currentUser"));
+                if (!isLoggedIn || !user) return null;
+                const raw = (user.phone || user.email || user.name || "")
+                    .toString()
+                    .trim()
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]/g, "");
+                return raw || null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function shopUKey(baseKey) {
+            const scopeId = getShopUserScopeId();
+            return scopeId ? `${baseKey}__${scopeId}` : null;
+        }
+
+        function readShopUserCart() {
+            const key = shopUKey("cart");
+            if (!key) return [];
+            try {
+                const list = JSON.parse(localStorage.getItem(key));
+                return Array.isArray(list) ? list : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function writeShopUserCart(items) {
+            const key = shopUKey("cart");
+            if (!key) return;
+            localStorage.setItem(key, JSON.stringify(items));
+        }
+
+        function computeShopCartQty() {
+            return readShopUserCart().reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
+        }
+
+        function syncShopCartBadge() {
+            const badge = document.getElementById("cart-count");
+            if (!badge) return;
+            const freshQty = String(computeShopCartQty());
+            if (badge.textContent !== freshQty) {
+                badge.textContent = freshQty;
+            }
+        }
+
+        function guardShopCartBadge() {
+            const badge = document.getElementById("cart-count");
+            if (!badge) return;
+            syncShopCartBadge();
+            if (typeof MutationObserver !== "undefined") {
+                const obs = new MutationObserver(function() {
+                    const freshQty = String(computeShopCartQty());
+                    if (badge.textContent !== freshQty) {
+                        badge.textContent = freshQty;
+                    }
+                });
+                obs.observe(badge, { childList: true, characterData: true, subtree: true });
+            }
+            setInterval(syncShopCartBadge, 250);
+        }
+
+        function requireLoginForShopAction(event) {
+            if (!getShopUserScopeId()) {
+                if (event) event.preventDefault();
+                alert("Buy karne se pehle kripya Login ya Register karein.");
+                window.location.replace("login.html");
+                return false;
+            }
+            return true;
+        }
+
+        function addItemToShopScopedCart(name, price, image) {
+            const cart = readShopUserCart();
+            const cleanName = (name || "").trim();
+            const numPrice = Number(price) || 0;
+            const imgSrc = image || "images/logo.png";
+
+            const idx = cart.findIndex(item => (item.name || "").trim().toLowerCase() === cleanName.toLowerCase());
+            if (idx > -1) {
+                cart[idx].qty = (Number(cart[idx].qty) || 1) + 1;
+            } else {
+                cart.push({ name: cleanName, price: numPrice, qty: 1, image: imgSrc });
+            }
+            writeShopUserCart(cart);
+            syncShopCartBadge();
+        }
+
+        function readViewedProductsForUser() {
+            const key = shopUKey("recentlyViewedProducts");
+            if (!key) return [];
+            try {
+                const list = JSON.parse(localStorage.getItem(key));
+                return Array.isArray(list) ? list : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function getFullCatalogItems() {
+            const adminProducts = JSON.parse(localStorage.getItem("adminProducts")) || [];
+            const items = DEFAULT_SHOP_CATALOG.map(p => ({
+                name: p.name,
+                price: p.price,
+                image: p.image,
+                detailHref: p.url,
+                checkoutHref: `checkout.html?product=${encodeURIComponent(p.name)}&price=${encodeURIComponent(p.price)}&img=${encodeURIComponent(p.image)}`
+            }));
+
+            adminProducts.forEach((prod, index) => {
+                const safeImgParam = (prod.image && !String(prod.image).startsWith("data:"))
+                    ? `&img=${encodeURIComponent(prod.image)}`
+                    : `&adminIndex=${index}`;
+                items.push({
+                    name: prod.name,
+                    price: prod.price,
+                    image: prod.image || "images/logo.png",
+                    detailHref: `product-detail.html?adminIndex=${index}`,
+                    checkoutHref: `checkout.html?product=${encodeURIComponent(prod.name)}&price=${encodeURIComponent(prod.price)}${safeImgParam}`
+                });
+            });
+
+            return items;
+        }
+
+        function buildProductCardHtml(item) {
+            const imgSrc = item.image || "images/logo.png";
+            const detailHref = item.detailHref || `product-detail.html?name=${encodeURIComponent(item.name)}&price=${encodeURIComponent(item.price)}&img=${encodeURIComponent(imgSrc)}`;
+            const checkoutHref = item.checkoutHref || `checkout.html?product=${encodeURIComponent(item.name)}&price=${encodeURIComponent(item.price)}&img=${encodeURIComponent(imgSrc)}`;
+
+            return `
+                <div class="product-card">
+                    <a href="${detailHref}" style="text-decoration: none; color: inherit; display: block;">
+                        <img src="${imgSrc}" alt="${item.name}" onerror="this.src='images/logo.png'">
+                        <h3>${item.name}</h3>
+                    </a>
+                    <p class="price">₹${item.price}</p>
+                    <div class="card-buttons">
+                        <button class="btn-add" data-name="${item.name}" data-price="${item.price}" data-img="${imgSrc}">
+                            <i class="fa-solid fa-cart-shopping"></i> Add to Cart
+                        </button>
+                        <a href="${checkoutHref}" class="btn-buy-single">
+                            Buy Now <i class="fa-solid fa-paper-plane"></i>
+                        </a>
+                    </div>
+                </div>
+            `;
+        }
+
+        function toggleCatalogMode() {
+            showAllSpicesCatalog = !showAllSpicesCatalog;
+            renderShopPage();
+        }
+
+        function renderShopPage() {
+            const grid = document.getElementById("shop-product-grid");
+            const headingEl = document.getElementById("shop-section-heading");
+            const toggleBtn = document.getElementById("toggle-all-catalog-btn");
+            const toggleLabel = document.getElementById("toggle-catalog-label");
+            if (!grid) return;
+
+            const viewedList = readViewedProductsForUser();
+
+            if (showAllSpicesCatalog) {
+                if (headingEl) headingEl.innerHTML = `<i class="fa-solid fa-bag-shopping"></i> Explore All Our Spices`;
+                if (toggleBtn) toggleBtn.classList.add("active");
+                if (toggleLabel) toggleLabel.textContent = "Only Viewed Spices";
+                grid.innerHTML = getFullCatalogItems().map(buildProductCardHtml).join("");
+            } else {
+                if (headingEl) headingEl.innerHTML = `<i class="fa-solid fa-clock-rotate-left"></i> Recently Viewed Spices`;
+                if (toggleBtn) toggleBtn.classList.remove("active");
+                if (toggleLabel) toggleLabel.textContent = "Show All Spices";
+
+                if (viewedList.length === 0) {
+                    grid.innerHTML = `
+                        <div class="viewed-empty-box">
+                            <i class="fa-regular fa-eye"></i>
+                            <p>Aapne abhi tak koi product nahi dekha hai. Jis product ko aap open karenge, wo yahan dikhega.</p>
+                            <a href="index.html" class="btn-go-home-shop"><i class="fa-solid fa-house"></i> Browse Spices on Home</a>
+                        </div>
+                    `;
+                } else {
+                    grid.innerHTML = viewedList.map(buildProductCardHtml).join("");
+                }
+            }
+
+            syncShopCartBadge();
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            renderShopPage();
+            guardShopCartBadge();
+            syncShopProductsFromMongoDB();
+
+            document.addEventListener("click", function(e) {
+                const addBtn = e.target.closest("#shop-product-grid .btn-add");
+                if (addBtn) {
+                    if (!requireLoginForShopAction(e)) return;
+                    e.stopImmediatePropagation();
+                    const pName = addBtn.getAttribute("data-name");
+                    const pPrice = addBtn.getAttribute("data-price");
+                    const pImg = addBtn.getAttribute("data-img");
+                    addItemToShopScopedCart(pName, pPrice, pImg);
+                    alert(pName + " added to cart!");
+                    return;
+                }
+
+                const buyBtn = e.target.closest("#shop-product-grid .btn-buy-single");
+                if (buyBtn) {
+                    requireLoginForShopAction(e);
+                }
+            }, true);
+        });
+
+        window.addEventListener("storage", function(e) {
+            const viewedKey = shopUKey("recentlyViewedProducts");
+            const cartKey = shopUKey("cart");
+            if (!e.key || e.key === "adminProducts" || e.key === viewedKey || e.key === cartKey || e.key === "currentUser" || e.key === "isUserLoggedIn") {
+                renderShopPage();
+                syncShopCartBadge();
+            }
+        });
+    </script>
+    <script src="js/auto-sync.js"></script>
+</body>
+</html>

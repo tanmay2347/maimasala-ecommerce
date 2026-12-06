@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - MaiMasala</title>
+    <!-- CSS Link -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="auth-body">
+
+    <!-- Admin Login Form Container -->
+    <div class="auth-container standalone-auth">
+        <div class="auth-brand-logo">
+            <a href="index.html">
+                <img src="images/logo.png" alt="MaiMasala Logo">
+                <h2>MaiMasala Admin</h2>
+            </a>
+        </div>
+        <h2>Admin Portal Login</h2>
+        <form id="admin-login-form">
+            <div class="form-group">
+                <label><i class="fa-solid fa-user-shield"></i> Admin ID</label>
+                <input type="text" id="admin-id" placeholder="Enter admin ID" required>
+            </div>
+            <div class="form-group">
+                <label><i class="fa-solid fa-lock"></i> Password</label>
+                <input type="password" id="admin-pass" placeholder="Enter password" required>
+            </div>
+            <button type="submit" class="btn-buy-single" style="width: 100%; margin-top: 10px;">
+                Login as Admin <i class="fa-solid fa-right-to-bracket"></i>
+            </button>
+        </form>
+        <p class="auth-redirect"><a href="index.html"><i class="fa-solid fa-arrow-left"></i> Back to Home</a></p>
+    </div>
+
+   <!-- JS Script -->
+    <script>
+        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
+        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
+        const API_BASE_URL = window.MAIMASALA_API_BASE || "http://localhost:5000/api";
+
+        document.getElementById("admin-login-form").addEventListener("submit", function(e) {
+            e.preventDefault();
+
+            const inputId = document.getElementById("admin-id").value.trim();
+            const inputPass = document.getElementById("admin-pass").value.trim();
+
+            if (inputId === "maimasala" && inputPass === "admin@1122") {
+                localStorage.setItem("isAdminLoggedIn", "true");
+                alert("Admin Login Successful!");
+                window.location.href = "admin.html";
+            } else {
+                alert("Invalid Admin ID or Password! Please use ID: maimasala and Password: admin@1122");
+            }
+        });
+    </script>
+<script src="js/auto-sync.js"></script>
+<script src="js/admin-bell.js"></script>
+ </body>
+</html>

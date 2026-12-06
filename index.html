@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MaiMasala - Pure & Authentic Spices</title>
+    <script>
+        (function enforceAuthOnHome() {
+            try {
+                const isLoggedIn = localStorage.getItem("isUserLoggedIn") === "true";
+                const user = JSON.parse(localStorage.getItem("currentUser"));
+                if (!isLoggedIn || !user) {
+                    document.documentElement.style.display = "none";
+                    window.location.replace("login.html");
+                }
+            } catch (e) {
+                document.documentElement.style.display = "none";
+                window.location.replace("login.html");
+            }
+        })();
+    </script>
+    <!-- CSS Link -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        html {
+            height: 100%;
+        }
+        body {
+            min-height: 100%;
+            padding-bottom: 72px !important;
+            transform: none !important;
+        }
+        .stock-badge {
+            display: inline-block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 50px;
+            margin-bottom: 10px;
+        }
+        .stock-in {
+            background: #dcfce7;
+            color: #15803d;
+        }
+        .stock-low {
+            background: #fef3c7;
+            color: #b45309;
+        }
+        .stock-out {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+        .btn-disabled {
+            opacity: 0.5;
+            pointer-events: none;
+            cursor: not-allowed;
+        }
+
+        /* Always-Visible 3-Button Bottom Bar (Home Page Only) */
+        .home-bottom-nav {
+            position: fixed !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            width: 100% !important;
+            height: 60px !important;
+            background: #ffffff !important;
+            border-top: 1px solid #cbd5e1 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-around !important;
+            z-index: 2147483647 !important;
+            box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1) !important;
+        }
+        .home-bottom-btn {
+            flex: 1;
+            height: 100%;
+            text-decoration: none;
+            color: #334155;
+            background: transparent;
+            border: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: color 0.2s ease, transform 0.15s ease;
+        }
+        .home-bottom-btn i {
+            font-size: 1.05rem;
+        }
+        .home-bottom-btn.active,
+        .home-bottom-btn:hover {
+            color: #d9534f;
+        }
+        .home-bottom-btn:active {
+            transform: scale(0.96);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="navbar">
+        <div class="logo">
+            <a href="index.html">
+                <img src="images/logo.png" alt="MaiMasala Logo" class="logo-img">
+                <span class="logo-text">MaiMasala <small></small></span>
+            </a>
+        </div>
+
+        <!-- Sliding Sidebar Menu -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3>MaiMasala Menu</h3>
+                <button class="close-btn" id="close-btn">&times;</button>
+            </div>
+            <ul class="sidebar-links">
+                <li><a href="index.html"><i class="fa-solid fa-house"></i> Home</a></li>
+                <li><a href="shop.html"><i class="fa-solid fa-bag-shopping"></i> Shop</a></li>
+                <li><a href="cart.html"><i class="fa-solid fa-cart-shopping"></i> Cart</a></li>
+                <li><a href="orders.html"><i class="fa-solid fa-box"></i> My Orders</a></li>
+                <li><a href="about.html"><i class="fa-solid fa-circle-info"></i> About Us</a></li>
+                <li><a href="terms.html"><i class="fa-solid fa-file-contract"></i> Terms & Conditions</a></li>
+                <hr>
+                <li><a href="login.html" id="auth-link"><i class="fa-solid fa-right-to-bracket"></i> Login</a></li>
+                <li><a href="#" id="logout-btn" style="color: #d9534f; display: none;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+            </ul>
+        </div>
+
+        <!-- Background Overlay -->
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+        <!-- Right Side: Cart Icon & 3-Line Menu -->
+        <div class="nav-right">
+            <a href="cart.html" class="cart-icon">
+                <i class="fa-solid fa-cart-shopping"></i> 
+                <span id="cart-count">0</span>
+            </a>
+            <div class="menu-toggle" id="menu-toggle">
+                <i class="fa-solid fa-bars"></i>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section with Image Slider -->
+    <section class="hero">
+        <div class="hero-slider">
+            <div class="slide active">
+                <img src="images/hero-banner.png" alt="Masala Banner 1" class="hero-img">
+            </div>
+            <div class="slide">
+                <img src="images/hero-banner-2.png" alt="Masala Banner 2" class="hero-img">
+            </div>
+            <div class="slide">
+                <img src="images/hero-banner-3.png" alt="Masala Banner 3" class="hero-img">
+            </div>
+        </div>
+
+        <div class="hero-overlay"></div>
+
+        <div class="hero-content">
+            <h1>Fresh & Authentic Spices Delivered to Your Door</h1>
+            <p>Experience the traditional aroma and pure taste of handpicked Indian masalas.</p>
+            <a href="shop.html" class="btn-primary">Explore Products</a>
+        </div>
+    </section>
+
+    <!-- Featured Products Section -->
+    <section class="featured-products">
+        <h2>Featured Spices</h2>
+        <div class="product-grid">
+            <!-- Product Card 1 -->
+            <div class="product-card">
+                <a href="product-detail.html?name=Royal%20Garam%20Masala&price=149&img=images/products/vola.png" style="text-decoration: none; color: inherit; display: block;">
+                    <img src="images/products/vola.png" alt="Royal Garam Masala">
+                    <h3>Royal Garam Masala</h3>
+                </a>
+                <p class="price">₹149</p>
+                <span class="stock-badge stock-in">In Stock</span>
+                <div class="card-buttons">
+                    <button class="btn-add" data-name="Royal Garam Masala" data-price="149" data-img="images/products/vola.png">
+                        <i class="fa-solid fa-cart-shopping"></i> Add to Cart
+                    </button>
+                    <a href="checkout.html?product=Royal%20Garam%20Masala&price=149&img=images/products/vola.png" class="btn-buy-single">
+                        Buy Now <i class="fa-solid fa-paper-plane"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Product Card 2 -->
+            <div class="product-card">
+                <a href="product-detail.html?name=Pure%20Haldi%20Powder&price=99&img=images/products/biryani.png" style="text-decoration: none; color: inherit; display: block;">
+                    <img src="images/products/biryani.png" alt="Pure Haldi Powder">
+                    <h3>Pure Haldi Powder</h3>
+                </a>
+                <p class="price">₹99</p>
+                <span class="stock-badge stock-in">In Stock</span>
+                <div class="card-buttons">
+                    <button class="btn-add" data-name="Pure Haldi Powder" data-price="99" data-img="images/products/biryani.png">
+                        <i class="fa-solid fa-cart-shopping"></i> Add to Cart
+                    </button>
+                    <a href="checkout.html?product=Pure%20Haldi%20Powder&price=99&img=images/products/biryani.png" class="btn-buy-single">
+                        Buy Now <i class="fa-solid fa-paper-plane"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Always-Visible 3-Button Bottom Bar (Home Page Only) -->
+    <nav class="home-bottom-nav" id="home-bottom-nav" aria-label="Home Bottom Navigation">
+        <a href="index.html" class="home-bottom-btn active">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="orders.html" class="home-bottom-btn">
+            <i class="fa-solid fa-box"></i>
+            <span>My Orders</span>
+        </a>
+        <a href="account.html" class="home-bottom-btn" id="bottom-account-link">
+            <i class="fa-solid fa-user"></i>
+            <span>Account</span>
+        </a>
+    </nav>
+
+    <!-- JS Links -->
+    <script src="js/main.js"></script>
+    <script src="js/cart.js"></script>
+    <script src="js/auto-sync.js"></script>
+
+    <!-- Script to Load Admin Products with Live Stock & Handle Logged-in User -->
+    <script>
+        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
+        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
+        const API_BASE_URL = window.MAIMASALA_API_BASE || "http://localhost:5000/api";
+
+        function getHomeUserScopeId() {
+            try {
+                const isLoggedIn = localStorage.getItem("isUserLoggedIn") === "true";
+                const user = JSON.parse(localStorage.getItem("currentUser"));
+                if (!isLoggedIn || !user) return null;
+                const raw = (user.phone || user.email || user.name || "")
+                    .toString()
+                    .trim()
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]/g, "");
+                return raw || null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function getHomeCartKey() {
+            const scopeId = getHomeUserScopeId();
+            return scopeId ? `cart__${scopeId}` : null;
+        }
+
+        function syncHomeCartBadge() {
+            const badge = document.getElementById("cart-count");
+            if (!badge) return;
+            const key = getHomeCartKey();
+            const cart = key ? (JSON.parse(localStorage.getItem(key)) || []) : [];
+            const totalQty = cart.reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
+            badge.textContent = String(totalQty);
+        }
+
+        function ensureLoggedInForHomeAction(event) {
+            if (!getHomeUserScopeId()) {
+                if (event) event.preventDefault();
+                alert("Buy karne se pehle kripya Login ya Register karein.");
+                window.location.replace("login.html");
+                return false;
+            }
+            return true;
+        }
+
+        function getStockBadgeHtml(stock) {
+            const qty = Number(stock);
+            if (isNaN(qty) || qty > 5) {
+                const label = isNaN(qty) ? "In Stock" : `In Stock: ${qty} left`;
+                return `<span class="stock-badge stock-in">${label}</span>`;
+            }
+            if (qty > 0) {
+                return `<span class="stock-badge stock-low">Only ${qty} left!</span>`;
+            }
+            return `<span class="stock-badge stock-out">Out of Stock</span>`;
+        }
+
+        async function syncHomeProductsFromMongoDB() {
+            try {
+                const res = await fetch(`${API_BASE_URL}/products`);
+                if (!res.ok) return;
+                const remoteList = await res.json();
+                if (!Array.isArray(remoteList) || remoteList.length === 0) return;
+
+                let localList = [];
+                try {
+                    localList = JSON.parse(localStorage.getItem("adminProducts")) || [];
+                    if (!Array.isArray(localList)) localList = [];
+                } catch (e) {
+                    localList = [];
+                }
+
+                const byName = new Map();
+                localList.forEach(p => {
+                    if (p && p.name) byName.set(String(p.name).trim().toLowerCase(), p);
+                });
+                remoteList.forEach(rp => {
+                    if (rp && rp.name) {
+                        const key = String(rp.name).trim().toLowerCase();
+                        const prev = byName.get(key) || {};
+                        byName.set(key, { ...prev, ...rp });
+                    }
+                });
+
+                const merged = Array.from(byName.values());
+                localStorage.setItem("adminProducts", JSON.stringify(merged));
+                renderHomeAdminProducts();
+            } catch (err) {
+                // Backend unreachable ho toh localStorage products dikhte rahenge
+            }
+        }
+
+        function renderHomeAdminProducts() {
+            const productGrid = document.querySelector(".product-grid");
+            if (!productGrid) return;
+
+            productGrid.querySelectorAll(".admin-dynamic-card").forEach(el => el.remove());
+
+            const adminProducts = JSON.parse(localStorage.getItem("adminProducts")) || [];
+            if (adminProducts.length === 0) return;
+
+            const adminHtml = adminProducts.map((prod, index) => {
+                const qty = prod.stock !== undefined ? Number(prod.stock) : 10;
+                const isOutOfStock = qty <= 0;
+                const disabledClass = isOutOfStock ? "btn-disabled" : "";
+                const safeImgParam = (prod.image && !String(prod.image).startsWith("data:"))
+                    ? `&img=${encodeURIComponent(prod.image)}`
+                    : `&adminIndex=${index}`;
+                const checkoutUrl = isOutOfStock
+                    ? "#"
+                    : `checkout.html?product=${encodeURIComponent(prod.name)}&price=${prod.price}${safeImgParam}`;
+
+                return `
+                    <div class="product-card admin-dynamic-card">
+                        <a href="product-detail.html?adminIndex=${index}" style="text-decoration: none; color: inherit; display: block;">
+                            <img src="${prod.image || 'images/logo.png'}" alt="${prod.name}">
+                            <h3>${prod.name}</h3>
+                        </a>
+                        <p class="price">₹${prod.price}</p>
+                        ${getStockBadgeHtml(qty)}
+                        <div class="card-buttons">
+                            <button class="btn-add ${disabledClass}" data-name="${prod.name}" data-price="${prod.price}" data-img="${prod.image || 'images/logo.png'}" ${isOutOfStock ? "disabled" : ""}>
+                                <i class="fa-solid fa-cart-shopping"></i> ${isOutOfStock ? "Sold Out" : "Add to Cart"}
+                            </button>
+                            <a href="${checkoutUrl}" class="btn-buy-single ${disabledClass}">
+                                Buy Now <i class="fa-solid fa-paper-plane"></i>
+                            </a>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            productGrid.insertAdjacentHTML("beforeend", adminHtml);
+            syncHomeCartBadge();
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            if (!getHomeUserScopeId()) {
+                window.location.replace("login.html");
+                return;
+            }
+
+            const bottomNav = document.getElementById("home-bottom-nav");
+            if (bottomNav && bottomNav.parentElement !== document.documentElement) {
+                document.documentElement.appendChild(bottomNav);
+            }
+
+            const authLink = document.getElementById("auth-link");
+            const logoutBtn = document.getElementById("logout-btn");
+            const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+            if (currentUser && localStorage.getItem("isUserLoggedIn") === "true") {
+                if (authLink) {
+                    authLink.innerHTML = `<i class="fa-solid fa-user"></i> ${currentUser.name}`;
+                    authLink.href = "orders.html";
+                }
+                if (logoutBtn) {
+                    logoutBtn.style.display = "flex";
+                    logoutBtn.addEventListener("click", function(e) {
+                        e.preventDefault();
+                        localStorage.removeItem("currentUser");
+                        localStorage.removeItem("isUserLoggedIn");
+                        alert("Aap logout ho gaye hain.");
+                        window.location.replace("login.html");
+                    });
+                }
+            }
+
+            document.addEventListener("click", function(e) {
+                const buyBtn = e.target.closest(".btn-buy-single");
+                if (buyBtn && !ensureLoggedInForHomeAction(e)) return;
+
+                const addBtn = e.target.closest(".btn-add");
+                if (addBtn) {
+                    if (!ensureLoggedInForHomeAction(e)) return;
+                    const cartKey = getHomeCartKey();
+                    if (!cartKey) return;
+                    const name = addBtn.getAttribute("data-name");
+                    const price = Number(addBtn.getAttribute("data-price")) || 0;
+                    const img = addBtn.getAttribute("data-img") || "images/logo.png";
+                    const cart = JSON.parse(localStorage.getItem(cartKey)) || [];
+                    const existingIdx = cart.findIndex(item => (item.name || "").toLowerCase() === (name || "").toLowerCase());
+                    if (existingIdx > -1) {
+                        cart[existingIdx].qty = (Number(cart[existingIdx].qty) || 1) + 1;
+                    } else {
+                        cart.push({ name, price, qty: 1, image: img });
+                    }
+                    localStorage.setItem(cartKey, JSON.stringify(cart));
+                    syncHomeCartBadge();
+                }
+            });
+
+            renderHomeAdminProducts();
+            syncHomeCartBadge();
+            syncHomeProductsFromMongoDB();
+        });
+    </script>
+</body>
+</html>

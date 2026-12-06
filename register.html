@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - MaiMasala</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        html, body {
+            margin: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #f8fafc;
+            background: #090504;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+        }
+
+        /* Animated Video Graphic Stage */
+        .video-graphic-stage {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            background: radial-gradient(circle at 75% 15%, #4c1d07 0%, #1a0b06 52%, #070403 100%);
+        }
+        .video-reel-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .liquid-blob {
+            position: absolute;
+            border-radius: 44% 56% 62% 38% / 46% 39% 61% 54%;
+            filter: blur(28px);
+            mix-blend-mode: screen;
+            opacity: 0.55;
+            pointer-events: none;
+        }
+        .blob-amber {
+            width: 310px;
+            height: 310px;
+            top: -40px;
+            right: -50px;
+            background: radial-gradient(circle at 35% 35%, #fde047, #d97706 72%);
+            animation: liquidMorphA 11s ease-in-out infinite alternate;
+        }
+        .blob-red {
+            width: 320px;
+            height: 320px;
+            bottom: -60px;
+            left: -60px;
+            background: radial-gradient(circle at 30% 30%, #ff6b6b, #b91c1c 70%);
+            animation: liquidMorphB 13s ease-in-out infinite alternate;
+        }
+        .blob-violet {
+            width: 210px;
+            height: 210px;
+            top: 46%;
+            right: 52%;
+            background: radial-gradient(circle at 35% 35%, #e879f9, #7e22ce 75%);
+            animation: liquidMorphA 9s ease-in-out infinite alternate-reverse;
+        }
+        .video-frame-vignette {
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(circle at center, transparent 42%, rgba(5, 3, 2, 0.72) 100%),
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(255, 255, 255, 0.02) 0px,
+                    rgba(255, 255, 255, 0.02) 1px,
+                    transparent 1px,
+                    transparent 4px
+                );
+            pointer-events: none;
+        }
+
+        @keyframes liquidMorphA {
+            0% {
+                border-radius: 44% 56% 62% 38% / 46% 39% 61% 54%;
+                transform: translate(0, 0) rotate(0deg) scale(1);
+            }
+            50% {
+                border-radius: 61% 39% 37% 63% / 55% 60% 40% 45%;
+                transform: translate(-28px, -22px) rotate(-16deg) scale(1.08);
+            }
+            100% {
+                border-radius: 36% 64% 53% 47% / 42% 52% 48% 58%;
+                transform: translate(18px, 22px) rotate(14deg) scale(0.96);
+            }
+        }
+        @keyframes liquidMorphB {
+            0% {
+                border-radius: 57% 43% 41% 59% / 43% 58% 42% 57%;
+                transform: translate(0, 0) scale(1);
+            }
+            100% {
+                border-radius: 39% 61% 58% 42% / 56% 38% 62% 44%;
+                transform: translate(32px, -24px) scale(1.12);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .liquid-blob {
+                animation: none !important;
+            }
+        }
+
+        /* Liquid Glass Register Card (Single Screen Fit) */
+        .liquid-glass-card {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 400px;
+            max-height: calc(100dvh - 24px);
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+            backdrop-filter: blur(24px) saturate(155%);
+            -webkit-backdrop-filter: blur(24px) saturate(155%);
+            border: 1.5px solid rgba(255, 255, 255, 0.28);
+            border-radius: 24px;
+            padding: 14px 18px;
+            box-shadow:
+                inset 0 2px 8px rgba(255, 255, 255, 0.32),
+                inset 0 -6px 14px rgba(0, 0, 0, 0.45),
+                0 24px 60px rgba(0, 0, 0, 0.65);
+            overflow: hidden;
+        }
+        .liquid-glass-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 8%;
+            right: 8%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.78), transparent);
+            pointer-events: none;
+        }
+
+        .auth-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        .liquid-pill-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            color: #fef08a;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, rgba(251, 191, 36, 0.24), rgba(217, 119, 6, 0.14));
+            border: 1px solid rgba(253, 224, 71, 0.45);
+        }
+        .live-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #fde047;
+            animation: pulseDot 1.5s ease-in-out infinite;
+        }
+        @keyframes pulseDot {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.45); opacity: 0.5; }
+        }
+
+        .auth-brand-box {
+            text-align: center;
+            margin-bottom: 9px;
+        }
+        .liquid-logo-ring {
+            width: 46px;
+            height: 46px;
+            margin: 0 auto 5px;
+            border-radius: 14px;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(254, 243, 199, 0.88));
+            border: 1.5px solid rgba(255, 255, 255, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .liquid-logo-ring img {
+            width: 34px;
+            height: 34px;
+            object-fit: contain;
+        }
+        .auth-brand-box h1 {
+            margin: 0;
+            font-size: 1.14rem;
+            font-weight: 900;
+            color: #ffffff;
+        }
+        .auth-brand-box p {
+            margin: 2px 0 0;
+            font-size: 0.72rem;
+            color: #e2e8f0;
+        }
+
+        .liquid-switcher {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+            padding: 4px;
+            border-radius: 999px;
+            background: rgba(9, 13, 22, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            margin-bottom: 10px;
+        }
+        .liquid-switch-item {
+            text-align: center;
+            text-decoration: none;
+            color: #cbd5e1;
+            font-size: 0.8rem;
+            font-weight: 800;
+            padding: 6px 10px;
+            border-radius: 999px;
+            transition: all 0.2s ease;
+        }
+        .liquid-switch-item.active {
+            color: #ffffff;
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.88), rgba(180, 83, 9, 0.95));
+            border: 1px solid rgba(254, 240, 138, 0.75);
+        }
+
+        .auth-field {
+            margin-bottom: 8px;
+        }
+        .auth-field label {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #f1f5f9;
+            margin-bottom: 3px;
+        }
+        .liquid-input-wrap {
+            position: relative;
+        }
+        .liquid-input-wrap i.left-ico {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #cbd5e1;
+            font-size: 0.82rem;
+        }
+        .liquid-input-wrap input {
+            width: 100%;
+            padding: 8px 36px 8px 34px;
+            border-radius: 11px;
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            background: rgba(15, 23, 42, 0.52);
+            color: #ffffff;
+            font-size: 0.86rem;
+            outline: none;
+        }
+        .liquid-input-wrap input:focus {
+            border-color: rgba(253, 224, 71, 0.85);
+            background: rgba(15, 23, 42, 0.72);
+        }
+        .liquid-input-wrap input::placeholder {
+            color: #94a3b8;
+        }
+        .toggle-pass-btn {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            color: #cbd5e1;
+            cursor: pointer;
+            font-size: 0.84rem;
+            padding: 2px;
+        }
+
+        .btn-liquid-submit {
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+            margin-top: 6px;
+            padding: 9px 14px;
+            border-radius: 999px;
+            border: 1.5px solid rgba(254, 240, 138, 0.85);
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.86), rgba(217, 83, 79, 0.95));
+            color: #ffffff;
+            font-size: 0.88rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+        }
+
+        .auth-status-msg {
+            margin-top: 7px;
+            font-size: 0.74rem;
+            font-weight: 800;
+            text-align: center;
+            padding: 4px 8px;
+            border-radius: 8px;
+            display: none;
+        }
+        .auth-status-msg.error {
+            display: block;
+            background: rgba(220, 38, 38, 0.22);
+            border: 1px solid rgba(248, 113, 113, 0.55);
+            color: #fecaca;
+        }
+        .auth-status-msg.success {
+            display: block;
+            background: rgba(22, 163, 74, 0.22);
+            border: 1px solid rgba(74, 222, 128, 0.55);
+            color: #bbf7d0;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Animated Video Graphic Background -->
+    <div class="video-graphic-stage" aria-hidden="true">
+        <canvas id="reg-video-canvas" class="video-reel-canvas"></canvas>
+        <div class="liquid-blob blob-amber"></div>
+        <div class="liquid-blob blob-red"></div>
+        <div class="liquid-blob blob-violet"></div>
+        <div class="video-frame-vignette"></div>
+    </div>
+
+    <!-- Liquid Glass Register Card -->
+    <main class="liquid-glass-card">
+        <div class="auth-top-row">
+            <span class="liquid-pill-badge">
+                <i class="fa-solid fa-user-plus"></i> NEW ACCOUNT
+            </span>
+        </div>
+
+        <div class="auth-brand-box">
+            <div class="liquid-logo-ring">
+                <img src="images/logo.png" alt="MaiMasala Logo" onerror="this.style.display='none'">
+            </div>
+            <h1>Create MaiMasala Account</h1>
+            <p>Mobile Number aur Password set karke register karein</p>
+        </div>
+
+        <!-- Switch Between Login & Register Page -->
+        <div class="liquid-switcher">
+            <a href="login.html" class="liquid-switch-item">Login</a>
+            <a href="register.html" class="liquid-switch-item active">Register</a>
+        </div>
+
+        <form id="register-form" onsubmit="handleRegisterSubmit(event)">
+            <div class="auth-field">
+                <label for="reg-name">Full Name</label>
+                <div class="liquid-input-wrap">
+                    <i class="fa-solid fa-user left-ico"></i>
+                    <input type="text" id="reg-name" placeholder="Enter your full name" required>
+                </div>
+            </div>
+
+            <div class="auth-field">
+                <label for="reg-phone">Mobile Number</label>
+                <div class="liquid-input-wrap">
+                    <i class="fa-solid fa-phone left-ico"></i>
+                    <input type="tel" id="reg-phone" placeholder="Enter 10-digit mobile number" required>
+                </div>
+            </div>
+
+            <div class="auth-field">
+                <label for="reg-email">Email Address (Optional)</label>
+                <div class="liquid-input-wrap">
+                    <i class="fa-solid fa-envelope left-ico"></i>
+                    <input type="email" id="reg-email" placeholder="Enter your email">
+                </div>
+            </div>
+
+            <div class="auth-field">
+                <label for="reg-password">Create Password</label>
+                <div class="liquid-input-wrap">
+                    <i class="fa-solid fa-lock left-ico"></i>
+                    <input type="password" id="reg-password" placeholder="Create a password" required>
+                    <button type="button" class="toggle-pass-btn" onclick="togglePasswordVisibility('reg-password', this)" title="Show/Hide Password">
+                        <i class="fa-regular fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-liquid-submit">
+                <i class="fa-solid fa-user-plus"></i> Register Now
+            </button>
+        </form>
+
+        <div class="auth-status-msg" id="reg-status-msg"></div>
+    </main>
+
+    <script>
+        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
+        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
+        const API_BASE_URL = window.MAIMASALA_API_BASE || "http://localhost:5000/api";
+
+        function normalizePhone(raw) {
+            const digits = String(raw || "").replace(/\D/g, "");
+            return digits.length > 10 ? digits.slice(-10) : digits;
+        }
+
+        function togglePasswordVisibility(inputId, btn) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            const isHidden = input.type === "password";
+            input.type = isHidden ? "text" : "password";
+            if (btn) {
+                btn.innerHTML = isHidden
+                    ? `<i class="fa-regular fa-eye-slash"></i>`
+                    : `<i class="fa-regular fa-eye"></i>`;
+            }
+        }
+
+        function showRegMessage(text, type) {
+            const msgEl = document.getElementById("reg-status-msg");
+            if (!msgEl) return;
+            msgEl.textContent = text;
+            msgEl.className = `auth-status-msg ${type}`;
+        }
+
+        function startRegVideoGraphic() {
+            const canvas = document.getElementById("reg-video-canvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+            let width = (canvas.width = window.innerWidth);
+            let height = (canvas.height = window.innerHeight);
+
+            const sparks = Array.from({ length: 24 }, (_, i) => ({
+                x: ((i * 41) % 100) / 100,
+                y: ((i * 59) % 100) / 100,
+                r: 1.8 + (i % 4) * 1.1,
+                speed: 0.0007 + (i % 5) * 0.00025,
+                drift: (i % 2 === 0 ? -1 : 1) * (0.0002 + (i % 3) * 0.0001)
+            }));
+
+            window.addEventListener("resize", () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            let t = 0;
+            function drawFrame() {
+                if (!reducedMotion) t += 0.016;
+                ctx.clearRect(0, 0, width, height);
+
+                for (let band = 0; band < 3; band++) {
+                    ctx.beginPath();
+                    const baseY = height * (0.25 + band * 0.25);
+                    ctx.moveTo(0, height);
+                    for (let x = 0; x <= width + 24; x += 24) {
+                        const wave =
+                            Math.cos(x * 0.006 - t * (1.2 + band * 0.35) + band) * 24 +
+                            Math.sin(x * 0.012 + t * 0.9) * 10;
+                        ctx.lineTo(x, baseY + wave);
+                    }
+                    ctx.lineTo(width, height);
+                    ctx.closePath();
+
+                    const grad = ctx.createLinearGradient(0, baseY - 40, width, baseY + 80);
+                    if (band === 0) {
+                        grad.addColorStop(0, "rgba(245, 158, 11, 0.14)");
+                        grad.addColorStop(1, "rgba(239, 68, 68, 0.06)");
+                    } else if (band === 1) {
+                        grad.addColorStop(0, "rgba(239, 68, 68, 0.14)");
+                        grad.addColorStop(1, "rgba(234, 88, 12, 0.06)");
+                    } else {
+                        grad.addColorStop(0, "rgba(168, 85, 247, 0.11)");
+                        grad.addColorStop(1, "rgba(245, 158, 11, 0.06)");
+                    }
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+                }
+
+                sparks.forEach(s => {
+                    if (!reducedMotion) {
+                        s.y -= s.speed;
+                        s.x += s.drift;
+                        if (s.y < -0.05) s.y = 1.05;
+                        if (s.x > 1.05) s.x = -0.05;
+                        if (s.x < -0.05) s.x = 1.05;
+                    }
+                    ctx.beginPath();
+                    ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
+                    ctx.fillStyle = "rgba(254, 240, 138, 0.65)";
+                    ctx.fill();
+                });
+
+                requestAnimationFrame(drawFrame);
+            }
+            drawFrame();
+        }
+
+        function handleRegisterSubmit(event) {
+            event.preventDefault();
+            const name = document.getElementById("reg-name").value.trim();
+            const rawPhone = document.getElementById("reg-phone").value.trim();
+            const email = document.getElementById("reg-email").value.trim();
+            const password = document.getElementById("reg-password").value;
+
+            const cleanPhone = normalizePhone(rawPhone);
+            if (!name || cleanPhone.length < 10 || !password) {
+                showRegMessage("Kripya Name, 10-digit Mobile Number aur Password dalein.", "error");
+                return;
+            }
+
+            let usersList = JSON.parse(localStorage.getItem("users")) || [];
+            const alreadyRegistered = usersList.some(u => normalizePhone(u.phone) === cleanPhone);
+            if (alreadyRegistered) {
+                showRegMessage("Yeh number pehle se registered hai! Login karein.", "error");
+                return;
+            }
+
+            const userRecord = { name, phone: cleanPhone, email, password };
+            usersList.unshift(userRecord);
+            localStorage.setItem("users", JSON.stringify(usersList));
+
+            showRegMessage("Registered! Ab Login page par number aur password dalein.", "success");
+            setTimeout(() => {
+                window.location.href = "login.html";
+            }, 500);
+        }
+
+        document.addEventListener("DOMContentLoaded", startRegVideoGraphic);
+    </script>
+</body>
+</html>

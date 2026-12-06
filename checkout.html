@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - MaiMasala</title>
+    <script>
+        (function requireAuthBeforeCheckout() {
+            try {
+                const isLoggedIn = localStorage.getItem("isUserLoggedIn") === "true";
+                const user = JSON.parse(localStorage.getItem("currentUser"));
+                if (!isLoggedIn || !user) {
+                    document.documentElement.style.display = "none";
+                    alert("Buy karne se pehle kripya Login ya Register karein.");
+                    window.location.replace("login.html");
+                }
+            } catch (e) {
+                document.documentElement.style.display = "none";
+                window.location.replace("login.html");
+            }
+        })();
+    </script>
+    <!-- CSS Link -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            padding-bottom: 88px;
+            background: #f8fafc;
+            margin: 0;
+        }
+        .checkout-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 90;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 11px 12px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+        }
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+        .step-back-btn {
+            background: transparent;
+            border: none;
+            color: #0f172a;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.88rem;
+            flex-shrink: 0;
+        }
+        .step-back-btn:hover {
+            background: #f1f5f9;
+        }
+        .step-heading {
+            margin: 0;
+            font-size: 0.84rem;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+        }
+        .step-badge {
+            font-size: 0.65rem;
+            font-weight: 800;
+            color: #2563eb;
+            background: #eff6ff;
+            border: 1.5px solid #bfdbfe;
+            padding: 3px 7px;
+            border-radius: 6px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .checkout-wrap {
+            max-width: 640px;
+            margin: 14px auto 30px;
+            padding: 0 14px;
+        }
+        .checkout-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+        .review-product-row {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+        }
+        .review-product-img {
+            width: 84px;
+            height: 84px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            flex-shrink: 0;
+        }
+        .review-product-meta {
+            flex: 1;
+            min-width: 0;
+        }
+        .review-product-meta h3 {
+            margin: 0 0 4px;
+            font-size: 1rem;
+            color: #0f172a;
+        }
+        .review-price-line {
+            font-size: 1.04rem;
+            font-weight: 800;
+            color: #d9534f;
+            margin: 0 0 6px;
+        }
+        .review-pack-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #1e293b;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            padding: 3px 9px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+
+        /* Box Qty - / + Controls */
+        .qty-stepper-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 2px;
+        }
+        .qty-stepper-box {
+            display: inline-flex;
+            align-items: center;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #f8fafc;
+        }
+        .qty-step-btn {
+            width: 32px;
+            height: 30px;
+            border: none;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 0.95rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s ease;
+        }
+        .qty-step-btn:hover:not(:disabled) {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+        .qty-step-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .qty-step-value {
+            padding: 0 11px;
+            font-size: 0.84rem;
+            font-weight: 800;
+            color: #0f172a;
+            white-space: nowrap;
+        }
+        .stock-hint-text {
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: #64748b;
+        }
+
+        .delivery-strip {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px dashed #e2e8f0;
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: #334155;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Wallet Balance Card (Shown Only When Wallet > 0) */
+        .wallet-apply-card {
+            display: none;
+            background: #faf5ff;
+            border: 1.5px solid #d8b4fe;
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+        }
+        .wallet-apply-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .wallet-apply-label {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: #581c87;
+            cursor: pointer;
+        }
+        .wallet-apply-sub {
+            margin: 5px 0 0 25px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        /* Clean Shipping Address Layout */
+        .address-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .address-card-title {
+            margin: 0;
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #0f172a;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .btn-new-address {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 12px;
+            border-radius: 50px;
+            border: 1.5px solid #d9534f;
+            background: #ffffff;
+            color: #d9534f;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+        }
+        .btn-new-address:hover,
+        .btn-new-address.active {
+            background: #d9534f;
+            color: #ffffff;
+        }
+        .saved-address-box {
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 14px;
+        }
+        .saved-address-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .saved-addr-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 10px 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .saved-addr-card.selected {
+            border-color: #d9534f;
+            background: #fff5f5;
+        }
+        .saved-addr-info {
+            font-size: 0.84rem;
+            color: #334155;
+            line-height: 1.45;
+        }
+        .btn-del-addr {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            padding: 4px 6px;
+            font-size: 0.85rem;
+        }
+        .btn-del-addr:hover {
+            color: #dc2626;
+        }
+        .address-form-collapse {
+            display: none;
+        }
+        .address-form-collapse.open {
+            display: block;
+        }
+        .addr-field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-bottom: 12px;
+        }
+        .addr-field-group label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+        .addr-field-group input,
+        .addr-field-group textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 12px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: #0f172a;
+            background: #ffffff;
+        }
+        .addr-field-group input:focus,
+        .addr-field-group textarea:focus {
+            outline: none;
+            border-color: #d9534f;
+        }
+
+        .payment-choice-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 13px 14px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+        .payment-choice-card.selected {
+            border-color: #9333ea;
+            background: #faf5ff;
+        }
+        .payment-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .payment-amt {
+            font-size: 1rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .payment-label-text {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+        .price-details-box {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 14px;
+        }
+        .price-details-toggle {
+            width: 100%;
+            background: transparent;
+            border: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #0f172a;
+            cursor: pointer;
+            padding: 2px 0;
+        }
+        .price-breakdown-list {
+            display: none;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #e2e8f0;
+            font-size: 0.85rem;
+            color: #475569;
+        }
+        .price-breakdown-list.open {
+            display: block;
+        }
+        .price-breakdown-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+        .price-breakdown-total {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 800;
+            color: #0f172a;
+            font-size: 0.94rem;
+            padding-top: 6px;
+            border-top: 1px solid #e2e8f0;
+        }
+        .sticky-checkout-bar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-top: 1px solid rgba(203, 213, 225, 0.75);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            z-index: 95;
+            box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
+        }
+        .sticky-total-box {
+            display: flex;
+            flex-direction: column;
+        }
+        .sticky-total-amt {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.15;
+        }
+        .sticky-total-sub {
+            font-size: 0.68rem;
+            font-weight: 800;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        /* Liquid Glass Continue & Place Order Buttons */
+        .btn-liquid-action {
+            position: relative;
+            overflow: hidden;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            color: #ffffff;
+            border-radius: 999px;
+            padding: 11px 24px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            min-width: 148px;
+            white-space: nowrap;
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.78), rgba(109, 40, 217, 0.92));
+            border: 1.5px solid rgba(233, 213, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow:
+                inset 0 2px 5px rgba(255, 255, 255, 0.45),
+                inset 0 -3px 6px rgba(59, 7, 100, 0.35),
+                0 8px 20px rgba(126, 34, 206, 0.32);
+            transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+        }
+        .btn-liquid-action::before {
+            content: "";
+            position: absolute;
+            top: 2px;
+            left: 12%;
+            right: 12%;
+            height: 42%;
+            border-radius: 999px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0.04));
+            pointer-events: none;
+        }
+        .btn-liquid-action:hover {
+            transform: translateY(-2px) scale(1.01);
+            filter: brightness(1.05);
+            box-shadow:
+                inset 0 2px 6px rgba(255, 255, 255, 0.55),
+                0 10px 24px rgba(126, 34, 206, 0.42);
+        }
+        .btn-liquid-action:active {
+            transform: scale(0.98);
+        }
+        .btn-liquid-action.place-order-liquid {
+            background: linear-gradient(135deg, rgba(248, 113, 113, 0.82), rgba(217, 83, 79, 0.95));
+            border-color: rgba(254, 202, 202, 0.9);
+            box-shadow:
+                inset 0 2px 5px rgba(255, 255, 255, 0.45),
+                inset 0 -3px 6px rgba(127, 29, 29, 0.35),
+                0 8px 20px rgba(217, 83, 79, 0.35);
+        }
+        .btn-liquid-action.place-order-liquid:hover {
+            box-shadow:
+                inset 0 2px 6px rgba(255, 255, 255, 0.55),
+                0 10px 24px rgba(217, 83, 79, 0.45);
+        }
+
+        /* Animated Order Success Modal Popup */
+        .success-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.62);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 9999;
+        }
+        .success-modal-box {
+            background: #ffffff;
+            border-radius: 22px;
+            width: 100%;
+            max-width: 340px;
+            padding: 28px 22px 24px;
+            text-align: center;
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+            animation: popSuccessCard 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes popSuccessCard {
+            0% {
+                opacity: 0;
+                transform: scale(0.88) translateY(14px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        .success-icon-anim {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: #22a34a;
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin-bottom: 14px;
+            box-shadow: 0 8px 20px rgba(34, 163, 74, 0.28);
+            animation: popCheckIcon 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes popCheckIcon {
+            0% { transform: scale(0.4); }
+            100% { transform: scale(1); }
+        }
+        .success-modal-box h3 {
+            margin: 0 0 10px;
+            font-size: 1.32rem;
+            font-weight: 800;
+            color: #1e293b;
+            line-height: 1.25;
+        }
+        .success-modal-box p {
+            margin: 0 0 20px;
+            font-size: 0.9rem;
+            color: #64748b;
+            line-height: 1.5;
+        }
+        .btn-modal-ok {
+            width: 100%;
+            border: none;
+            border-radius: 999px;
+            padding: 12px 18px;
+            font-size: 0.94rem;
+            font-weight: 800;
+            color: #ffffff;
+            cursor: pointer;
+            background: linear-gradient(180deg, #f3a469 0%, #e07a35 100%);
+            box-shadow: 0 8px 20px rgba(224, 122, 53, 0.36);
+            transition: transform 0.2s ease, filter 0.2s ease;
+        }
+        .btn-modal-ok:hover {
+            filter: brightness(1.04);
+            transform: translateY(-1px);
+        }
+        .btn-modal-ok:active {
+            transform: scale(0.98);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Checkout Top Header (No Logo / No Cart Icon) -->
+    <div class="checkout-topbar">
+        <div class="topbar-left">
+            <button type="button" id="step-back-btn" class="step-back-btn" onclick="handleBackClick()" title="Back">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <h1 class="step-heading" id="checkout-step-heading">REVIEW YOUR PRODUCT</h1>
+        </div>
+        <span class="step-badge" id="checkout-step-badge">STEP 1/2</span>
+    </div>
+
+    <div class="checkout-wrap">
+        <form id="checkout-form" onsubmit="event.preventDefault();">
+            <!-- STEP 1: Product Details + Shipping Address -->
+            <div id="step-1-panel">
+                <!-- Product Details Card -->
+                <div class="checkout-card">
+                    <div class="review-product-row">
+                        <img id="review-img" src="images/products/vola.png" alt="Product" class="review-product-img" onerror="this.src='images/logo.png'">
+                        <div class="review-product-meta">
+                            <h3 id="checkout-product-name">Loading...</h3>
+                            <p class="review-price-line" id="checkout-product-price">₹0</p>
+                            <div class="review-pack-chip">
+                                <i class="fa-solid fa-box-open" style="color: #d9534f;"></i>
+                                <span id="review-pack-label">25g × 10 Pkts = 250g Box</span>
+                            </div>
+
+                            <!-- Single Product Box Qty - / + -->
+                            <div id="single-qty-controls" class="qty-stepper-row">
+                                <div class="qty-stepper-box">
+                                    <button type="button" id="btn-qty-minus" class="qty-step-btn" onclick="changeSingleBoxQty(-1)">−</button>
+                                    <span id="single-qty-label" class="qty-step-value">Qty: 1 Box</span>
+                                    <button type="button" id="btn-qty-plus" class="qty-step-btn" onclick="changeSingleBoxQty(1)">+</button>
+                                </div>
+                                <span id="available-stock-hint" class="stock-hint-text"></span>
+                            </div>
+
+                            <p id="cart-items-summary-text" style="display: none; margin: 4px 0 0; font-size: 0.82rem; color: #475569; font-weight: 600;"></p>
+                        </div>
+                    </div>
+                    <div class="delivery-strip">
+                        <i class="fa-solid fa-truck-fast" style="color: #2563eb;"></i>
+                        <span>Fast Dispatch from MaiMasala • Freshly Packed Boxes</span>
+                    </div>
+                </div>
+
+                <!-- Wallet Balance Option (Only Shown When Balance > ₹0) -->
+                <div class="wallet-apply-card" id="wallet-apply-card">
+                    <div class="wallet-apply-top">
+                        <label class="wallet-apply-label" for="use-wallet-checkbox">
+                            <input type="checkbox" id="use-wallet-checkbox" checked onchange="syncCheckoutTotalsUI()">
+                            <i class="fa-solid fa-wallet" style="color: #9333ea;"></i>
+                            <span>Use MaiMasala Balance (<span id="wallet-available-label">₹0</span>)</span>
+                        </label>
+                        <b style="color: #15803d; font-size: 0.9rem;" id="wallet-discount-pill">-₹0</b>
+                    </div>
+                    <p class="wallet-apply-sub" id="wallet-remaining-hint">
+                        Bachi hui amount aapko pay karni hogi.
+                    </p>
+                </div>
+
+                <!-- Shipping Address Card -->
+                <div class="checkout-card">
+                    <div class="address-card-top">
+                        <h3 class="address-card-title">
+                            <i class="fa-solid fa-location-dot" style="color: #d9534f;"></i> Shipping Address
+                        </h3>
+                        <button type="button" id="btn-toggle-new-addr" class="btn-new-address" onclick="startNewAddress()">
+                            <i class="fa-solid fa-plus"></i> Add New Address
+                        </button>
+                    </div>
+
+                    <!-- Saved Addresses Section -->
+                    <div class="saved-address-box" id="saved-address-section" style="display: none;">
+                        <div style="font-size: 0.78rem; font-weight: 700; color: #64748b; margin-bottom: 8px;">
+                            <i class="fa-solid fa-bookmark" style="color: #d9534f;"></i> Saved Addresses (Tap to select)
+                        </div>
+                        <div id="saved-address-list" class="saved-address-list"></div>
+                    </div>
+
+                    <!-- Address Input Form -->
+                    <div id="address-form-box" class="address-form-collapse open">
+                        <div class="addr-field-group">
+                            <label for="ship-name"><i class="fa-solid fa-user"></i> Full Name</label>
+                            <input type="text" id="ship-name" placeholder="Enter your full name">
+                        </div>
+                        <div class="addr-field-group">
+                            <label for="ship-phone"><i class="fa-solid fa-phone"></i> Phone Number</label>
+                            <input type="tel" id="ship-phone" placeholder="Enter 10-digit mobile number">
+                        </div>
+                        <div class="addr-field-group" style="margin-bottom: 0;">
+                            <label for="ship-address"><i class="fa-solid fa-location-dot"></i> Delivery Address</label>
+                            <textarea id="ship-address" rows="3" placeholder="House No, Street, City, Pincode"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 2: Payment Method -->
+            <div id="step-2-panel" style="display: none;">
+                <div class="checkout-card">
+                    <h3 style="margin: 0 0 12px; font-size: 0.96rem; color: #0f172a;">Select payment method (Bachi hui amount)</h3>
+
+                    <label class="payment-choice-card selected" id="pay-card-cod" onclick="selectPaymentChoice('COD')">
+                        <div class="payment-left">
+                            <span class="payment-amt" id="cod-amount-text">₹0</span>
+                            <span class="payment-label-text"><i class="fa-solid fa-truck-fast" style="color: #16a34a;"></i> Cash on Delivery (COD)</span>
+                        </div>
+                        <input type="radio" name="payment" id="pay-radio-cod" value="COD" checked>
+                    </label>
+
+                    <label class="payment-choice-card" id="pay-card-online" onclick="selectPaymentChoice('Online')">
+                        <div class="payment-left">
+                            <span class="payment-amt" id="online-amount-text">₹0</span>
+                            <span class="payment-label-text"><i class="fa-solid fa-qrcode" style="color: #7c3aed;"></i> Pay Online (UPI / Card / NetBanking)</span>
+                        </div>
+                        <input type="radio" name="payment" id="pay-radio-online" value="Online">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Price Details Expandable Box -->
+            <div class="price-details-box">
+                <button type="button" class="price-details-toggle" onclick="togglePriceDetails()">
+                    <span>Price Details (<span id="price-item-count">1 Item</span>)</span>
+                    <span style="display: flex; align-items: center; gap: 8px;">
+                        <b id="price-details-top-amt">₹0</b>
+                        <i class="fa-solid fa-chevron-down" id="price-chevron"></i>
+                    </span>
+                </button>
+                <div class="price-breakdown-list" id="price-breakdown-list">
+                    <div class="price-breakdown-row">
+                        <span>Total Product Price</span>
+                        <span id="breakdown-items-amt">₹0</span>
+                    </div>
+                    <div class="price-breakdown-row" id="breakdown-wallet-row" style="display: none;">
+                        <span>MaiMasala Wallet Used</span>
+                        <span style="color: #7e22ce; font-weight: 700;" id="breakdown-wallet-amt">-₹0</span>
+                    </div>
+                    <div class="price-breakdown-row">
+                        <span>Delivery Charges</span>
+                        <span style="color: #15803d; font-weight: 700;">FREE</span>
+                    </div>
+                    <div class="price-breakdown-total">
+                        <span>Payable Amount</span>
+                        <span id="breakdown-final-amt">₹0</span>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Bottom Sticky Action Bar -->
+    <div class="sticky-checkout-bar">
+        <div class="sticky-total-box" onclick="togglePriceDetails()" style="cursor: pointer;">
+            <span class="sticky-total-amt" id="sticky-total-amt">₹0</span>
+            <span class="sticky-total-sub" id="sticky-total-sub">VIEW PRICE DETAILS</span>
+        </div>
+        <button type="button" id="step-continue-btn" class="btn-liquid-action" onclick="goToPaymentStep()">
+            Continue
+        </button>
+        <button type="button" id="step-place-order-btn" class="btn-liquid-action place-order-liquid" style="display: none;" onclick="submitFinalOrder()">
+            <i class="fa-solid fa-check"></i> Place Order Now
+        </button>
+    </div>
+
+    <!-- Animated Order Success Modal Popup -->
+    <div id="success-modal" class="success-modal-overlay">
+        <div class="success-modal-box">
+            <div class="success-icon-anim">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <h3>Order Placed<br>Successfully!</h3>
+            <p id="success-msg">Your order has been placed! Bachi amount ₹0 Cash on Delivery par pay karein.</p>
+            <button type="button" onclick="closeSuccessModal()" class="btn-modal-ok">Continue Shopping</button>
+        </div>
+    </div>
+
+    <!-- JS Logic -->
+    <script>
+        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
+        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
+        const API_BASE_URL = window.MAIMASALA_API_BASE || "http://localhost:5000/api";
+
+        const ACTIVE_REF_KEY = "maimasalaActiveRefCode";
+        const REF_REGISTRY_KEY = "maimasalaReferralRegistry";
+        const ADMIN_ALL_ORDERS_KEY = "maimasalaAllCustomerOrders";
+        const CHECKOUT_CHANNEL_NAME = "maimasala_orders_sync";
+        let selectedAddressIndex = 0;
+        let currentStep = 1;
+        let checkoutItems = [];
+        let itemsSubtotal = 0;
+        let walletBalanceAvailable = 0;
+        let walletAmountApplied = 0;
+        let checkoutTotal = 0;
+        let isSingleProductMode = false;
+        let singleUnitPrice = 0;
+        let singleMaxStock = 10;
+        let singleBoxQty = 1;
+        let checkoutSyncChannel = null;
+
+        try {
+            if (typeof BroadcastChannel !== "undefined") {
+                checkoutSyncChannel = new BroadcastChannel(CHECKOUT_CHANNEL_NAME);
+            }
+        } catch (e) {}
+
+        async function saveOrderToMongoDB(orderPayload) {
+            try {
+                await fetch(`${API_BASE_URL}/orders`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(orderPayload)
+                });
+            } catch (err) {
+                console.warn("MongoDB sync skipped:", err);
+            }
+        }
+
+        function freeUpLocalStorageQuota() {
+            try {
+                const feed = JSON.parse(localStorage.getItem(ADMIN_ALL_ORDERS_KEY)) || [];
+                if (Array.isArray(feed) && feed.length > 40) {
+                    const trimmedFeed = feed.slice(0, 40).map(o => ({
+                        ...o,
+                        items: (o.items || []).map(it => ({
+                            ...it,
+                            image: (it.image && String(it.image).startsWith("data:")) ? "images/logo.png" : (it.image || "images/logo.png")
+                        }))
+                    }));
+                    localStorage.setItem(ADMIN_ALL_ORDERS_KEY, JSON.stringify(trimmedFeed));
+                }
+            } catch (e) {}
+
+            try {
+                const keysToClean = [];
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (!k) continue;
+                    if (
+                        k.startsWith("maimasalaReferralLogs") ||
+                        k.startsWith("recentlyViewedProducts") ||
+                        k.startsWith("completedOrders")
+                    ) {
+                        keysToClean.push(k);
+                    }
+                }
+                keysToClean.forEach(k => {
+                    try {
+                        const arr = JSON.parse(localStorage.getItem(k));
+                        if (Array.isArray(arr) && arr.length > 15) {
+                            localStorage.setItem(k, JSON.stringify(arr.slice(0, 15)));
+                        }
+                    } catch (e) {}
+                });
+            } catch (e) {}
+        }
+
+        function safeLocalStorageSet(key, valueStr) {
+            try {
+                localStorage.setItem(key, valueStr);
+                return true;
+            } catch (err) {
+                freeUpLocalStorageQuota();
+                try {
+                    localStorage.setItem(key, valueStr);
+                    return true;
+                } catch (err2) {
+                    try {
+                        localStorage.removeItem(ADMIN_ALL_ORDERS_KEY);
+                        localStorage.setItem(key, valueStr);
+                        return true;
+                    } catch (err3) {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        function sanitizeOrderForStorage(orderObj) {
+            const safeItems = (orderObj.items || []).map(item => {
+                const rawImg = item.image || item.img || "images/logo.png";
+                const cleanImg = (typeof rawImg === "string" && rawImg.startsWith("data:") && rawImg.length > 20000)
+                    ? "images/logo.png"
+                    : rawImg;
+                return {
+                    name: item.name,
+                    price: Number(item.price) || 0,
+                    qty: Number(item.qty) || 1,
+                    image: cleanImg
+                };
+            });
+            return {
+                ...orderObj,
+                items: safeItems
+            };
+        }
+
+        function notifyOrderPlacedAcrossPages() {
+            try {
+                if (checkoutSyncChannel) {
+                    checkoutSyncChannel.postMessage({ type: "NEW_ORDER_PLACED", at: Date.now() });
+                }
+            } catch (e) {}
+        }
+
+        function isUserAuthenticated() {
+            const isLoggedIn = localStorage.getItem("isUserLoggedIn") === "true";
+            const user = JSON.parse(localStorage.getItem("currentUser"));
+            return Boolean(isLoggedIn && user);
+        }
+
+        function redirectToLoginIfUnauthenticated() {
+            if (!isUserAuthenticated()) {
+                alert("Buy karne se pehle kripya Login ya Register karein.");
+                window.location.replace("login.html");
+                return false;
+            }
+            return true;
+        }
+
+        function getCurrentUserScopeId() {
+            const user = JSON.parse(localStorage.getItem("currentUser"));
+            if (!user) return "guest";
+            const rawId = (user.phone || user.email || user.name || "guest")
+                .toString()
+                .trim()
+                .toLowerCase()
+                .replace(/[^a-z0-9]/g, "");
+            return rawId || "guest";
+        }
+
+        function uKey(baseKey) {
+            return `${baseKey}__${getCurrentUserScopeId()}`;
+        }
+
+        function getWalletBalance() {
+            return Math.max(0, Number(localStorage.getItem(uKey("maimasalaWalletBalance"))) || 0);
+        }
+
+        function captureReferralCodeFromQuery() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const refParam = (urlParams.get("ref") || "").trim().toUpperCase();
+            if (refParam) {
+                safeLocalStorageSet(ACTIVE_REF_KEY, refParam);
+            }
+            return (localStorage.getItem(ACTIVE_REF_KEY) || "").trim().toUpperCase();
+        }
+
+        function findSenderNameByRefCode(code) {
+            if (!code) return "";
+            const registry = JSON.parse(localStorage.getItem(REF_REGISTRY_KEY)) || {};
+            for (const entry of Object.values(registry)) {
+                if (entry && entry.code === code) {
+                    return entry.name || code;
+                }
+            }
+            return code;
+        }
+
+        function logPendingReferralOrder(orderId, refCode, referredUserName) {
+            if (!refCode) return;
+            const logsKey = uKey("maimasalaReferralLogs");
+            const logs = JSON.parse(localStorage.getItem(logsKey)) || [];
+            const alreadyExists = logs.some(item => item.orderId === orderId);
+            if (alreadyExists) return;
+
+            logs.unshift({
+                id: "REF" + Math.floor(100000 + Math.random() * 900000),
+                orderId,
+                code: refCode,
+                sentBy: findSenderNameByRefCode(refCode),
+                referredUser: referredUserName || "Referred Buyer",
+                status: "Order Pending Delivery",
+                credited: false,
+                bonusEarned: 0,
+                time: new Date().toLocaleString()
+            });
+            safeLocalStorageSet(logsKey, JSON.stringify(logs.slice(0, 30)));
+        }
+
+        function formatBoxPackLabel(prod) {
+            const pktWeight = (prod && prod.packetWeight) ? prod.packetWeight : "25g";
+            const pktCount = (prod && Number(prod.packetsPerBox) > 0) ? Number(prod.packetsPerBox) : 10;
+            const grams = parseFloat(String(pktWeight).replace(/[^\d.]/g, ""));
+            const totalGrams = !isNaN(grams) && grams > 0 ? grams * pktCount : 0;
+            const totalStr = totalGrams > 0
+                ? (totalGrams >= 1000 ? `${(totalGrams / 1000).toFixed(totalGrams % 1000 === 0 ? 0 : 1)}kg Box` : `${totalGrams}g Box`)
+                : "Box";
+            return `${pktWeight} × ${pktCount} Pkts = ${totalStr}`;
+        }
+
+        function findMatchedAdminProduct(name) {
+            const clean = (name || "").trim().toLowerCase();
+            const adminProducts = JSON.parse(localStorage.getItem("adminProducts")) || [];
+            return adminProducts.find(p => (p.name || "").trim().toLowerCase() === clean) || null;
+        }
+
+        function findProductPackInfo(name) {
+            const found = findMatchedAdminProduct(name);
+            return formatBoxPackLabel(found || { packetWeight: "25g", packetsPerBox: 10 });
+        }
+
+        function syncCheckoutTotalsUI() {
+            if (isSingleProductMode && checkoutItems.length > 0) {
+                checkoutItems[0].qty = singleBoxQty;
+                itemsSubtotal = singleUnitPrice * singleBoxQty;
+
+                const boxWord = singleBoxQty === 1 ? "Box" : "Boxes";
+                document.getElementById("single-qty-label").textContent = `Qty: ${singleBoxQty} ${boxWord}`;
+                document.getElementById("checkout-product-price").textContent = `₹${itemsSubtotal}`;
+                document.getElementById("btn-qty-minus").disabled = singleBoxQty <= 1;
+                document.getElementById("btn-qty-plus").disabled = singleBoxQty >= singleMaxStock;
+
+                const hintEl = document.getElementById("available-stock-hint");
+                if (hintEl) {
+                    hintEl.textContent = singleMaxStock > 0 ? `${singleMaxStock} Boxes available` : "Out of Stock";
+                }
+            }
+
+            walletBalanceAvailable = getWalletBalance();
+            const walletCard = document.getElementById("wallet-apply-card");
+            const useWalletCheckbox = document.getElementById("use-wallet-checkbox");
+            const walletRow = document.getElementById("breakdown-wallet-row");
+
+            if (walletBalanceAvailable > 0 && itemsSubtotal > 0) {
+                if (walletCard) walletCard.style.display = "block";
+                document.getElementById("wallet-available-label").textContent = `₹${walletBalanceAvailable}`;
+                const wantsWallet = useWalletCheckbox ? useWalletCheckbox.checked : true;
+                walletAmountApplied = wantsWallet ? Math.min(walletBalanceAvailable, itemsSubtotal) : 0;
+            } else {
+                if (walletCard) walletCard.style.display = "none";
+                walletAmountApplied = 0;
+            }
+
+            checkoutTotal = Math.max(0, itemsSubtotal - walletAmountApplied);
+
+            if (walletAmountApplied > 0) {
+                document.getElementById("wallet-discount-pill").textContent = `-₹${walletAmountApplied}`;
+                document.getElementById("wallet-remaining-hint").textContent =
+                    `Wallet se ₹${walletAmountApplied} katenge. Bachi hui amount ₹${checkoutTotal} aapko pay karni hogi.`;
+                if (walletRow) walletRow.style.display = "flex";
+                document.getElementById("breakdown-wallet-amt").textContent = `-₹${walletAmountApplied}`;
+                document.getElementById("sticky-total-sub").textContent = `AFTER ₹${walletAmountApplied} WALLET`;
+            } else {
+                if (walletRow) walletRow.style.display = "none";
+                document.getElementById("sticky-total-sub").textContent = `VIEW PRICE DETAILS`;
+            }
+
+            document.getElementById("sticky-total-amt").textContent = `₹${checkoutTotal}`;
+            document.getElementById("price-details-top-amt").textContent = `₹${checkoutTotal}`;
+            document.getElementById("breakdown-items-amt").textContent = `₹${itemsSubtotal}`;
+            document.getElementById("breakdown-final-amt").textContent = `₹${checkoutTotal}`;
+            document.getElementById("cod-amount-text").textContent = `₹${checkoutTotal}`;
+            document.getElementById("online-amount-text").textContent = `₹${checkoutTotal}`;
+        }
+
+        function changeSingleBoxQty(delta) {
+            if (!isSingleProductMode) return;
+            const nextQty = singleBoxQty + delta;
+            if (nextQty < 1) return;
+            if (nextQty > singleMaxStock) {
+                alert(`Maximum ${singleMaxStock} Box(es) stock available hai.`);
+                return;
+            }
+            singleBoxQty = nextQty;
+            syncCheckoutTotalsUI();
+        }
+
+        function getSavedAddresses() {
+            try {
+                const list = JSON.parse(localStorage.getItem(uKey("maimasalaSavedAddresses")));
+                return Array.isArray(list) ? list : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveAddressToStorage(name, phone, address) {
+            const cleanName = (name || "").trim();
+            const cleanPhone = (phone || "").trim();
+            const cleanAddr = (address || "").trim();
+            if (!cleanName || !cleanPhone || !cleanAddr) return;
+
+            let list = getSavedAddresses();
+            const existingIdx = list.findIndex(
+                item =>
+                    item.name.toLowerCase() === cleanName.toLowerCase() &&
+                    item.phone === cleanPhone &&
+                    item.address.toLowerCase() === cleanAddr.toLowerCase()
+            );
+
+            const entry = { name: cleanName, phone: cleanPhone, address: cleanAddr };
+
+            if (existingIdx > -1) {
+                list.splice(existingIdx, 1);
+            }
+            list.unshift(entry);
+            safeLocalStorageSet(uKey("maimasalaSavedAddresses"), JSON.stringify(list.slice(0, 10)));
+            selectedAddressIndex = 0;
+        }
+
+        function fillAddressForm(addrObj) {
+            const nameInput = document.getElementById("ship-name");
+            const phoneInput = document.getElementById("ship-phone");
+            const addrInput = document.getElementById("ship-address");
+
+            if (nameInput) nameInput.value = addrObj ? (addrObj.name || "") : "";
+            if (phoneInput) phoneInput.value = addrObj ? (addrObj.phone || "") : "";
+            if (addrInput) addrInput.value = addrObj ? (addrObj.address || "") : "";
+        }
+
+        function selectSavedAddress(idx) {
+            const list = getSavedAddresses();
+            if (!list[idx]) return;
+            selectedAddressIndex = idx;
+            fillAddressForm(list[idx]);
+            renderSavedAddresses();
+            document.getElementById("address-form-box").classList.add("open");
+            document.getElementById("btn-toggle-new-addr").classList.remove("active");
+        }
+
+        function deleteSavedAddress(event, idx) {
+            event.stopPropagation();
+            let list = getSavedAddresses();
+            list.splice(idx, 1);
+            safeLocalStorageSet(uKey("maimasalaSavedAddresses"), JSON.stringify(list));
+
+            if (selectedAddressIndex >= list.length) {
+                selectedAddressIndex = Math.max(0, list.length - 1);
+            }
+            renderSavedAddresses();
+            if (list[selectedAddressIndex]) {
+                fillAddressForm(list[selectedAddressIndex]);
+            } else {
+                fillAddressForm(null);
+                document.getElementById("address-form-box").classList.add("open");
+            }
+        }
+
+        function startNewAddress() {
+            selectedAddressIndex = -1;
+            fillAddressForm(null);
+            renderSavedAddresses();
+            document.getElementById("address-form-box").classList.add("open");
+            document.getElementById("btn-toggle-new-addr").classList.add("active");
+            const nameInput = document.getElementById("ship-name");
+            if (nameInput) nameInput.focus();
+        }
+
+        function renderSavedAddresses() {
+            const section = document.getElementById("saved-address-section");
+            const container = document.getElementById("saved-address-list");
+            if (!section || !container) return;
+
+            const list = getSavedAddresses();
+            if (list.length === 0) {
+                section.style.display = "none";
+                document.getElementById("address-form-box").classList.add("open");
+                return;
+            }
+
+            section.style.display = "block";
+            container.innerHTML = list.map((item, idx) => {
+                const isSelected = idx === selectedAddressIndex;
+                return `
+                    <div class="saved-addr-card ${isSelected ? "selected" : ""}" onclick="selectSavedAddress(${idx})">
+                        <div class="saved-addr-info">
+                            <div><b>${item.name}</b> • ${item.phone}</div>
+                            <div style="color:#475569; margin-top:2px;">${item.address}</div>
+                        </div>
+                        <button type="button" class="btn-del-addr" title="Delete Address" onclick="deleteSavedAddress(event, ${idx})">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function togglePriceDetails() {
+            const list = document.getElementById("price-breakdown-list");
+            const chev = document.getElementById("price-chevron");
+            if (!list) return;
+            list.classList.toggle("open");
+            if (chev) chev.style.transform = list.classList.contains("open") ? "rotate(180deg)" : "rotate(0deg)";
+        }
+
+        function selectPaymentChoice(mode) {
+            const codRadio = document.getElementById("pay-radio-cod");
+            const onlineRadio = document.getElementById("pay-radio-online");
+            const codCard = document.getElementById("pay-card-cod");
+            const onlineCard = document.getElementById("pay-card-online");
+
+            if (mode === "Online") {
+                if (onlineRadio) onlineRadio.checked = true;
+                if (onlineCard) onlineCard.classList.add("selected");
+                if (codCard) codCard.classList.remove("selected");
+            } else {
+                if (codRadio) codRadio.checked = true;
+                if (codCard) codCard.classList.add("selected");
+                if (onlineCard) onlineCard.classList.remove("selected");
+            }
+        }
+
+        function goToPaymentStep() {
+            if (!redirectToLoginIfUnauthenticated()) return;
+
+            const name = document.getElementById("ship-name").value.trim();
+            const phone = document.getElementById("ship-phone").value.trim();
+            const address = document.getElementById("ship-address").value.trim();
+
+            if (!name || !phone || !address) {
+                alert("Kripya Full Name, Phone Number aur Delivery Address poora dalein.");
+                document.getElementById("address-form-box").classList.add("open");
+                return;
+            }
+
+            if (checkoutItems.length === 0 || itemsSubtotal <= 0) {
+                alert("Order karne ke liye koi product select nahi hai.");
+                return;
+            }
+
+            syncCheckoutTotalsUI();
+            saveAddressToStorage(name, phone, address);
+            renderSavedAddresses();
+
+            currentStep = 2;
+            document.getElementById("step-1-panel").style.display = "none";
+            document.getElementById("step-2-panel").style.display = "block";
+            document.getElementById("checkout-step-heading").textContent = "PAYMENT METHOD";
+            document.getElementById("checkout-step-badge").textContent = "STEP 2/2";
+            document.getElementById("step-continue-btn").style.display = "none";
+            document.getElementById("step-place-order-btn").style.display = "inline-flex";
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function handleBackClick() {
+            if (currentStep === 2) {
+                currentStep = 1;
+                document.getElementById("step-2-panel").style.display = "none";
+                document.getElementById("step-1-panel").style.display = "block";
+                document.getElementById("checkout-step-heading").textContent = "REVIEW YOUR PRODUCT";
+                document.getElementById("checkout-step-badge").textContent = "STEP 1/2";
+                document.getElementById("step-place-order-btn").style.display = "none";
+                document.getElementById("step-continue-btn").style.display = "inline-flex";
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            } else {
+                window.history.back();
+            }
+        }
+
+        function deductAdminStockForItems(items) {
+            let adminProducts = JSON.parse(localStorage.getItem("adminProducts")) || [];
+            if (!Array.isArray(adminProducts) || adminProducts.length === 0) return;
+
+            let updated = false;
+            (items || []).forEach(orderedItem => {
+                const targetName = (orderedItem.name || "").trim().toLowerCase();
+                const qtyOrdered = Math.max(1, Number(orderedItem.qty) || 1);
+
+                const prodIndex = adminProducts.findIndex(
+                    p => (p.name || "").trim().toLowerCase() === targetName
+                );
+                if (prodIndex > -1 && adminProducts[prodIndex].stock !== undefined) {
+                    const currentStock = Math.max(0, Number(adminProducts[prodIndex].stock) || 0);
+                    adminProducts[prodIndex].stock = Math.max(0, currentStock - qtyOrdered);
+                    updated = true;
+                }
+            });
+
+            if (updated) {
+                safeLocalStorageSet("adminProducts", JSON.stringify(adminProducts));
+            }
+        }
+
+        function deductWalletBalanceUsed(amountUsed) {
+            if (amountUsed <= 0) return;
+            const currentBal = getWalletBalance();
+            const nextBal = Math.max(0, currentBal - amountUsed);
+            safeLocalStorageSet(uKey("maimasalaWalletBalance"), String(nextBal));
+        }
+
+        function appendOrderToAdminFeed(orderObj) {
+            const currentUser = JSON.parse(localStorage.getItem("currentUser")) || {};
+            let allAdminOrders = [];
+            try {
+                allAdminOrders = JSON.parse(localStorage.getItem(ADMIN_ALL_ORDERS_KEY)) || [];
+            } catch (e) {
+                allAdminOrders = [];
+            }
+            const entry = {
+                ...orderObj,
+                customerId: getCurrentUserScopeId(),
+                customerName: (orderObj.shipping && orderObj.shipping.name) || currentUser.name || "Customer",
+                customerPhone: (orderObj.shipping && orderObj.shipping.phone) || currentUser.phone || ""
+            };
+            allAdminOrders.unshift(entry);
+            safeLocalStorageSet(ADMIN_ALL_ORDERS_KEY, JSON.stringify(allAdminOrders.slice(0, 60)));
+            return entry;
+        }
+
+        async function submitFinalOrder() {
+            try {
+                if (!redirectToLoginIfUnauthenticated()) return;
+
+                syncCheckoutTotalsUI();
+
+                const checkedRadio = document.querySelector('input[name="payment"]:checked');
+                const paymentMethod = checkedRadio ? checkedRadio.value : "COD";
+                const name = (document.getElementById("ship-name")?.value || "").trim();
+                const phone = (document.getElementById("ship-phone")?.value || "").trim();
+                const address = (document.getElementById("ship-address")?.value || "").trim();
+
+                if (!name || !phone || !address) {
+                    handleBackClick();
+                    alert("Kripya apna shipping address check karein.");
+                    return;
+                }
+
+                if (!Array.isArray(checkoutItems) || checkoutItems.length === 0) {
+                    const fallbackCart = JSON.parse(localStorage.getItem(uKey("cart"))) || [];
+                    if (fallbackCart.length > 0) {
+                        checkoutItems = fallbackCart.map(item => ({
+                            name: item.name,
+                            price: Number(item.price) || 0,
+                            qty: Number(item.qty) || 1,
+                            image: item.image || item.img || "images/logo.png"
+                        }));
+                        itemsSubtotal = checkoutItems.reduce((sum, i) => sum + ((Number(i.price) || 0) * (Number(i.qty) || 1)), 0);
+                        walletAmountApplied = Math.min(getWalletBalance(), itemsSubtotal);
+                        checkoutTotal = Math.max(0, itemsSubtotal - walletAmountApplied);
+                    }
+                }
+
+                saveAddressToStorage(name, phone, address);
+
+                const urlParams = new URLSearchParams(window.location.search);
+                if (urlParams.get("cart") === "true") {
+                    localStorage.removeItem(uKey("cart"));
+                }
+
+                deductAdminStockForItems(checkoutItems);
+                deductWalletBalanceUsed(walletAmountApplied);
+
+                const activeRefCode = captureReferralCodeFromQuery();
+                const orderId = "MSL" + Math.floor(100000 + Math.random() * 900000);
+
+                const newOrder = sanitizeOrderForStorage({
+                    id: orderId,
+                    date: new Date().toLocaleDateString(),
+                    items: checkoutItems,
+                    subtotal: itemsSubtotal,
+                    walletUsed: walletAmountApplied,
+                    total: checkoutTotal,
+                    payment: paymentMethod,
+                    paymentStatus: checkoutTotal === 0
+                        ? "Paid via Wallet"
+                        : (paymentMethod === "Online" ? "Paid" : "COD Pending"),
+                    shipping: { name, phone, address },
+                    status: "Confirmed",
+                    referredByCode: activeRefCode || "",
+                    referralBonusClaimed: false
+                });
+
+                const ordersKey = uKey("orders");
+                let orders = [];
+                try {
+                    orders = JSON.parse(localStorage.getItem(ordersKey)) || [];
+                } catch (e) {
+                    orders = [];
+                }
+                orders.unshift(newOrder);
+
+                const savedUserOrders = safeLocalStorageSet(ordersKey, JSON.stringify(orders.slice(0, 50)));
+                const mongoPayload = appendOrderToAdminFeed(newOrder);
+                await saveOrderToMongoDB(mongoPayload);
+                notifyOrderPlacedAcrossPages();
+
+                if (!savedUserOrders) {
+                    alert("Browser storage full hai. Kripya purana extra data clear karein.");
+                    return;
+                }
+
+                if (activeRefCode) {
+                    logPendingReferralOrder(orderId, activeRefCode, name);
+                }
+
+                const walletNote = walletAmountApplied > 0
+                    ? ` (Wallet ₹${walletAmountApplied} used)`
+                    : "";
+                const msg = paymentMethod === "Online"
+                    ? `Your online payment of ₹${checkoutTotal}${walletNote} was successful and order #${orderId} has been placed!`
+                    : `Your order has been placed! Bachi amount ₹${checkoutTotal}${walletNote} ${paymentMethod === "COD" ? "Cash on Delivery par pay karein." : "pay karein."}`;
+
+                const msgEl = document.getElementById("success-msg");
+                const modalEl = document.getElementById("success-modal");
+                if (msgEl) msgEl.textContent = msg;
+                if (modalEl) {
+                    modalEl.style.display = "flex";
+                } else {
+                    alert("Order Placed Successfully!\n" + msg);
+                    window.location.replace("orders.html");
+                }
+            } catch (err) {
+                alert("Order place karne me error aaya: " + (err && err.message ? err.message : err));
+            }
+        }
+
+        function closeSuccessModal() {
+            window.location.replace("orders.html");
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            if (!redirectToLoginIfUnauthenticated()) return;
+            captureReferralCodeFromQuery();
+
+            const savedList = getSavedAddresses();
+            if (savedList.length > 0) {
+                selectedAddressIndex = 0;
+                fillAddressForm(savedList[0]);
+                renderSavedAddresses();
+                document.getElementById("address-form-box").classList.remove("open");
+            } else {
+                renderSavedAddresses();
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const productName = urlParams.get("product");
+            const productPrice = urlParams.get("price");
+            const productImage = urlParams.get("img");
+            const adminIndexParam = urlParams.get("adminIndex");
+            const isCartCheckout = urlParams.get("cart");
+
+            const adminProducts = JSON.parse(localStorage.getItem("adminProducts")) || [];
+            const indexedProd = (adminIndexParam !== null && adminProducts[Number(adminIndexParam)])
+                ? adminProducts[Number(adminIndexParam)]
+                : null;
+            const sessionTempImg = (function() {
+                try {
+                    return sessionStorage.getItem("maimasalaCheckoutTempImg") || "";
+                } catch (e) {
+                    return "";
+                }
+            })();
+
+            if (isCartCheckout === "true") {
+                isSingleProductMode = false;
+                document.getElementById("single-qty-controls").style.display = "none";
+                document.getElementById("cart-items-summary-text").style.display = "block";
+
+                const cart = JSON.parse(localStorage.getItem(uKey("cart"))) || [];
+                checkoutItems = cart.map(item => ({
+                    name: item.name,
+                    price: Number(item.price),
+                    qty: Number(item.qty) || 1,
+                    image: item.image || item.img || "images/logo.png"
+                }));
+                itemsSubtotal = checkoutItems.reduce((sum, item) => sum + (Number(item.price) * (Number(item.qty) || 1)), 0);
+
+                if (checkoutItems.length > 0) {
+                    const first = checkoutItems[0];
+                    document.getElementById("review-img").src = first.image;
+                    document.getElementById("checkout-product-name").textContent = checkoutItems.length > 1
+                        ? `${first.name} + ${checkoutItems.length - 1} more`
+                        : first.name;
+                    document.getElementById("checkout-product-price").textContent = `₹${itemsSubtotal}`;
+                    document.getElementById("review-pack-label").textContent = findProductPackInfo(first.name);
+                    document.getElementById("cart-items-summary-text").textContent = `Total Items: ${checkoutItems.length}`;
+                    document.getElementById("price-item-count").textContent = `${checkoutItems.length} ${checkoutItems.length > 1 ? "Items" : "Item"}`;
+                } else {
+                    document.getElementById("checkout-product-name").textContent = "Cart is Empty";
+                    document.getElementById("checkout-product-price").textContent = "₹0";
+                }
+            } else if (productName && productPrice) {
+                isSingleProductMode = true;
+                document.getElementById("single-qty-controls").style.display = "flex";
+                document.getElementById("cart-items-summary-text").style.display = "none";
+
+                singleUnitPrice = Number(productPrice);
+                const matchedProd = findMatchedAdminProduct(productName) || indexedProd;
+                singleMaxStock = matchedProd && matchedProd.stock !== undefined
+                    ? Math.max(1, Number(matchedProd.stock) || 1)
+                    : 10;
+                singleBoxQty = 1;
+
+                const imgSrc = (productImage && !productImage.startsWith("data:"))
+                    ? productImage
+                    : ((matchedProd && matchedProd.image) || sessionTempImg || "images/logo.png");
+                checkoutItems = [{ name: productName, price: singleUnitPrice, qty: singleBoxQty, image: imgSrc }];
+                itemsSubtotal = singleUnitPrice * singleBoxQty;
+
+                document.getElementById("review-img").src = imgSrc;
+                document.getElementById("checkout-product-name").textContent = productName;
+                document.getElementById("review-pack-label").textContent = findProductPackInfo(productName);
+                document.getElementById("price-item-count").textContent = "1 Item";
+            }
+
+            syncCheckoutTotalsUI();
+        });
+    </script>
+    <script src="js/auto-sync.js"></script>
+</body>
+</html>
