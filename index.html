@@ -178,7 +178,7 @@
             <!-- Product Card 1 -->
             <div class="product-card">
                 <a href="product-detail.html?name=Royal%20Garam%20Masala&price=149&img=images/products/vola.png" style="text-decoration: none; color: inherit; display: block;">
-                    <img src="images/products/vola.png" alt="Royal Garam Masala">
+                    <img src="images/products/vola.png" alt="Royal Garam Masala" onerror="this.onerror=null;this.src='images/logo.png';">
                     <h3>Royal Garam Masala</h3>
                 </a>
                 <p class="price">₹149</p>
@@ -196,7 +196,7 @@
             <!-- Product Card 2 -->
             <div class="product-card">
                 <a href="product-detail.html?name=Pure%20Haldi%20Powder&price=99&img=images/products/biryani.png" style="text-decoration: none; color: inherit; display: block;">
-                    <img src="images/products/biryani.png" alt="Pure Haldi Powder">
+                    <img src="images/products/biryani.png" alt="Pure Haldi Powder" onerror="this.onerror=null;this.src='images/logo.png';">
                     <h3>Pure Haldi Powder</h3>
                 </a>
                 <p class="price">₹99</p>
@@ -236,9 +236,26 @@
 
     <!-- Script to Load Admin Products with Live Stock & Handle Logged-in User -->
     <script>
-        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
-        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
         const API_BASE_URL = window.MAIMASALA_API_BASE || "https://maimasala-ecommerce.onrender.com/api";
+        const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
+
+        function resolveProductImageSrc(raw) {
+            if (typeof raw !== "string") return "images/logo.png";
+            const trimmed = raw.trim();
+            if (!trimmed || trimmed.toLowerCase().includes("fakepath")) {
+                return "images/logo.png";
+            }
+            if (
+                trimmed.startsWith("data:image/") ||
+                trimmed.startsWith("http://") ||
+                trimmed.startsWith("https://") ||
+                trimmed.startsWith("images/")
+            ) {
+                return trimmed;
+            }
+            const cleanPath = trimmed.replace(/^\/+/, "");
+            return `${BACKEND_ORIGIN}/${cleanPath}`;
+        }
 
         function getHomeUserScopeId() {
             try {
@@ -333,15 +350,24 @@
 
             productGrid.querySelectorAll(".admin-dynamic-card").forEach(el => el.remove());
 
-            const adminProducts = JSON.parse(localStorage.getItem("adminProducts")) || [];
+            let adminProducts = [];
+            try {
+                adminProducts = JSON.parse(localStorage.getItem("adminProducts")) || [];
+                if (!Array.isArray(adminProducts)) adminProducts = [];
+            } catch (e) {
+                adminProducts = [];
+            }
+
             if (adminProducts.length === 0) return;
 
             const adminHtml = adminProducts.map((prod, index) => {
+                if (!prod || !prod.name) return "";
                 const qty = prod.stock !== undefined ? Number(prod.stock) : 10;
                 const isOutOfStock = qty <= 0;
                 const disabledClass = isOutOfStock ? "btn-disabled" : "";
-                const safeImgParam = (prod.image && !String(prod.image).startsWith("data:"))
-                    ? `&img=${encodeURIComponent(prod.image)}`
+                const resolvedImg = resolveProductImageSrc(prod.image);
+                const safeImgParam = (!resolvedImg.startsWith("data:"))
+                    ? `&img=${encodeURIComponent(resolvedImg)}`
                     : `&adminIndex=${index}`;
                 const checkoutUrl = isOutOfStock
                     ? "#"
@@ -350,13 +376,13 @@
                 return `
                     <div class="product-card admin-dynamic-card">
                         <a href="product-detail.html?adminIndex=${index}" style="text-decoration: none; color: inherit; display: block;">
-                            <img src="${prod.image || 'images/logo.png'}" alt="${prod.name}">
+                            <img src="${resolvedImg}" alt="${prod.name}" onerror="this.onerror=null;this.src='images/logo.png';">
                             <h3>${prod.name}</h3>
                         </a>
                         <p class="price">₹${prod.price}</p>
                         ${getStockBadgeHtml(qty)}
                         <div class="card-buttons">
-                            <button class="btn-add ${disabledClass}" data-name="${prod.name}" data-price="${prod.price}" data-img="${prod.image || 'images/logo.png'}" ${isOutOfStock ? "disabled" : ""}>
+                            <button class="btn-add ${disabledClass}" data-name="${prod.name}" data-price="${prod.price}" data-img="${resolvedImg}" ${isOutOfStock ? "disabled" : ""}>
                                 <i class="fa-solid fa-cart-shopping"></i> ${isOutOfStock ? "Sold Out" : "Add to Cart"}
                             </button>
                             <a href="${checkoutUrl}" class="btn-buy-single ${disabledClass}">
