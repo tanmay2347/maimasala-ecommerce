@@ -26,6 +26,22 @@ if (MONGODB_URI) {
   console.warn("MONGODB_URI is not set");
 }
 
+function normalizePhoneNumber(raw) {
+  const digits = String(raw || "").replace(/\D/g, "");
+  return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
+const userSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    phone: { type: String, required: true, unique: true, index: true },
+    email: { type: String, default: "", trim: true },
+    password: { type: String, required: true },
+    role: { type: String, default: "customer" }
+  },
+  { timestamps: true }
+);
+
 const productSchema = new mongoose.Schema(
   {
     id: { type: mongoose.Schema.Types.Mixed },
@@ -60,11 +76,80 @@ const orderSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+const User = mongoose.model("User", userSchema);
 const Product = mongoose.model("Product", productSchema);
 const Order = mongoose.model("Order", orderSchema);
 
 app.get("/api/health", (req, res) => {
   res.json({ ok: true, dbConnected: mongoose.connection.readyState === 1 || dbConnected });
+});
+
+app.post("/api/auth/register", async (req, res) => {
+  try {
+    const { name, phone, email, password } = req.body || {};
+    const cleanPhone = normalizePhoneNumber(phone);
+
+    if (!name || !cleanPhone || !password) {
+      return res.status(400).json({ error: "Name, mobile number, and password are required" });
+    }
+
+    const existing = await User.findOne({ phone: cleanPhone });
+    if (existing) {
+      return res.status(409).json({ error: "Yeh number pehle se registered hai! Login karein." });
+    }
+
+    const created = await User.create({
+      name: String(name).trim(),
+      phone: cleanPhone,
+      email: String(email || "").trim(),
+      password: String(password),
+      role: "customer"
+    });
+
+    res.status(201).json({
+      user: {
+        id: created._id,
+        name: created.name,
+        phone: created.phone,
+        email: created.email,
+        role: created.role
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/auth/login", async (req, res) => {
+  try {
+    const { phone, password } = req.body || {};
+    const cleanPhone = normalizePhoneNumber(phone);
+
+    if (!cleanPhone || !password) {
+      return res.status(400).json({ error: "Mobile number and password are required" });
+    }
+
+    const user = await User.findOne({ phone: cleanPhone });
+    if (!user) {
+      return res.status(404).json({ error: "Mobile number registered nahi hai! Pehle Register karein." });
+    }
+
+    if (String(user.password) !== String(password)) {
+      return res.status(401).json({ error: "Wrong password! Sahi password dalein." });
+    }
+
+    res.json({
+      user: {
+        id: user._id,
+        name: user.name,
+        phone: user.phone,
+        email: user.email,
+        role: user.role
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 app.get("/api/products", async (req, res) => {

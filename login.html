@@ -347,9 +347,7 @@
             <span class="liquid-pill-badge">
                 <i class="fa-solid fa-lock"></i> LOGIN REQUIRED
             </span>
-            <span class="liquid-pill-badge">
-                <span class="live-dot"></span> LIVE REEL
-            </span>
+            
         </div>
 
         <div class="auth-brand-box">
@@ -393,8 +391,6 @@
     </main>
 
     <script>
-        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
-        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
         const API_BASE_URL = window.MAIMASALA_API_BASE || "https://maimasala-ecommerce.onrender.com/api";
 
         const ADMIN_USERNAME = "admin";
@@ -498,7 +494,7 @@
             drawFrame();
         }
 
-        function handleLoginSubmit(event) {
+        async function handleLoginSubmit(event) {
             event.preventDefault();
             const rawIdentifier = document.getElementById("login-phone").value.trim();
             const enteredPassword = document.getElementById("login-password").value;
@@ -536,31 +532,60 @@
                 return;
             }
 
-            const usersList = JSON.parse(localStorage.getItem("users")) || [];
-            const matchedUser = usersList.find(u => normalizePhone(u.phone) === cleanPhone);
+            try {
+                const res = await fetch(`${API_BASE_URL}/auth/login`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ phone: cleanPhone, password: enteredPassword })
+                });
+                const data = await res.json();
 
-            if (!matchedUser) {
-                showAuthMessage("Mobile number registered nahi hai! Pehle Register karein.", "error");
+                if (!res.ok) {
+                    showAuthMessage(data.error || "Login failed.", "error");
+                    return;
+                }
+
+                const loggedUser = data.user || {};
+                localStorage.removeItem("isAdminLoggedIn");
+                localStorage.setItem("currentUser", JSON.stringify({
+                    name: loggedUser.name || "MaiMasala Member",
+                    phone: loggedUser.phone || cleanPhone,
+                    email: loggedUser.email || ""
+                }));
+                localStorage.setItem("isUserLoggedIn", "true");
+
+                showAuthMessage("Login successful! Opening Home...", "success");
+                setTimeout(() => {
+                    window.location.href = "index.html";
+                }, 250);
                 return;
+            } catch (networkErr) {
+                const usersList = JSON.parse(localStorage.getItem("users")) || [];
+                const matchedUser = usersList.find(u => normalizePhone(u.phone) === cleanPhone);
+
+                if (!matchedUser) {
+                    showAuthMessage("Mobile number registered nahi hai! Pehle Register karein.", "error");
+                    return;
+                }
+
+                if (String(matchedUser.password || "") !== String(enteredPassword)) {
+                    showAuthMessage("Wrong password! Sahi password dalein.", "error");
+                    return;
+                }
+
+                localStorage.removeItem("isAdminLoggedIn");
+                localStorage.setItem("currentUser", JSON.stringify({
+                    name: matchedUser.name || "MaiMasala Member",
+                    phone: matchedUser.phone,
+                    email: matchedUser.email || ""
+                }));
+                localStorage.setItem("isUserLoggedIn", "true");
+
+                showAuthMessage("Login successful! Opening Home...", "success");
+                setTimeout(() => {
+                    window.location.href = "index.html";
+                }, 250);
             }
-
-            if (String(matchedUser.password || "") !== String(enteredPassword)) {
-                showAuthMessage("Wrong password! Sahi password dalein.", "error");
-                return;
-            }
-
-            localStorage.removeItem("isAdminLoggedIn");
-            localStorage.setItem("currentUser", JSON.stringify({
-                name: matchedUser.name || "MaiMasala Member",
-                phone: matchedUser.phone,
-                email: matchedUser.email || ""
-            }));
-            localStorage.setItem("isUserLoggedIn", "true");
-
-            showAuthMessage("Login successful! Opening Home...", "success");
-            setTimeout(() => {
-                window.location.href = "index.html";
-            }, 250);
         }
 
         document.addEventListener("DOMContentLoaded", startSpiceVideoGraphic);

@@ -408,8 +408,6 @@
     </main>
 
     <script>
-        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
-        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
         const API_BASE_URL = window.MAIMASALA_API_BASE || "https://maimasala-ecommerce.onrender.com/api";
 
         function normalizePhone(raw) {
@@ -510,7 +508,14 @@
             drawFrame();
         }
 
-        function handleRegisterSubmit(event) {
+        function saveUserToLocal(userRecord) {
+            let usersList = JSON.parse(localStorage.getItem("users")) || [];
+            usersList = usersList.filter(u => normalizePhone(u.phone) !== userRecord.phone);
+            usersList.unshift(userRecord);
+            localStorage.setItem("users", JSON.stringify(usersList));
+        }
+
+        async function handleRegisterSubmit(event) {
             event.preventDefault();
             const name = document.getElementById("reg-name").value.trim();
             const rawPhone = document.getElementById("reg-phone").value.trim();
@@ -523,21 +528,41 @@
                 return;
             }
 
-            let usersList = JSON.parse(localStorage.getItem("users")) || [];
-            const alreadyRegistered = usersList.some(u => normalizePhone(u.phone) === cleanPhone);
-            if (alreadyRegistered) {
-                showRegMessage("Yeh number pehle se registered hai! Login karein.", "error");
-                return;
-            }
-
             const userRecord = { name, phone: cleanPhone, email, password };
-            usersList.unshift(userRecord);
-            localStorage.setItem("users", JSON.stringify(usersList));
 
-            showRegMessage("Registered! Ab Login page par number aur password dalein.", "success");
-            setTimeout(() => {
-                window.location.href = "login.html";
-            }, 500);
+            try {
+                const res = await fetch(`${API_BASE_URL}/auth/register`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(userRecord)
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    showRegMessage(data.error || "Registration failed.", "error");
+                    return;
+                }
+
+                saveUserToLocal(userRecord);
+                showRegMessage("Registered! Ab Login page par number aur password dalein.", "success");
+                setTimeout(() => {
+                    window.location.href = "login.html";
+                }, 500);
+                return;
+            } catch (networkErr) {
+                let usersList = JSON.parse(localStorage.getItem("users")) || [];
+                const alreadyRegistered = usersList.some(u => normalizePhone(u.phone) === cleanPhone);
+                if (alreadyRegistered) {
+                    showRegMessage("Yeh number pehle se registered hai! Login karein.", "error");
+                    return;
+                }
+
+                saveUserToLocal(userRecord);
+                showRegMessage("Registered! Ab Login page par number aur password dalein.", "success");
+                setTimeout(() => {
+                    window.location.href = "login.html";
+                }, 500);
+            }
         }
 
         document.addEventListener("DOMContentLoaded", startRegVideoGraphic);
