@@ -14,7 +14,7 @@ let dbConnected = false;
 
 if (MONGODB_URI) {
   mongoose
-    .connect(MONGODB_URI)
+    .connect(MONGODB_URI, { dbName: "MaiMasala" })
     .then(() => {
       dbConnected = true;
       console.log("MongoDB connected successfully");
