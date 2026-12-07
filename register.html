@@ -517,10 +517,10 @@
 
         async function handleRegisterSubmit(event) {
             event.preventDefault();
-            const name = document.getElementById("reg-name").value.trim();
-            const rawPhone = document.getElementById("reg-phone").value.trim();
-            const email = document.getElementById("reg-email").value.trim();
-            const password = document.getElementById("reg-password").value;
+            const name = (document.getElementById("reg-name")?.value || "").trim();
+            const rawPhone = (document.getElementById("reg-phone")?.value || "").trim();
+            const email = (document.getElementById("reg-email")?.value || "").trim();
+            const password = document.getElementById("reg-password")?.value || "";
 
             const cleanPhone = normalizePhone(rawPhone);
             if (!name || cleanPhone.length < 10 || !password) {
@@ -536,7 +536,7 @@
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(userRecord)
                 });
-                const data = await res.json();
+                const data = await res.json().catch(() => ({}));
 
                 if (!res.ok) {
                     showRegMessage(data.error || "Registration failed.", "error");

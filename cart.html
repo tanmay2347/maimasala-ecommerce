@@ -125,11 +125,58 @@
     <script src="js/main.js"></script>
     <script src="js/cart.js"></script>
     <script>
-        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
-        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
         const API_BASE_URL = window.MAIMASALA_API_BASE || "https://maimasala-ecommerce.onrender.com/api";
+        const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
+        const DELETED_KEYS_STORAGE = "maimasalaDeletedProductKeys";
 
         let lastCartSnapshot = "";
+
+        function resolveCartImgSrc(raw) {
+            if (typeof raw !== "string") return "images/logo.png";
+            const trimmed = raw.trim();
+            if (!trimmed || trimmed.toLowerCase().includes("fakepath")) return "images/logo.png";
+            if (
+                trimmed.startsWith("data:image/") ||
+                trimmed.startsWith("http://") ||
+                trimmed.startsWith("https://") ||
+                trimmed.startsWith("images/")
+            ) {
+                return trimmed;
+            }
+            return `${BACKEND_ORIGIN}/${trimmed.replace(/^\/+/, "")}`;
+        }
+
+        function getDeletedProductNameSet() {
+            try {
+                const arr = JSON.parse(localStorage.getItem(DELETED_KEYS_STORAGE) || "[]");
+                const names = new Set();
+                if (Array.isArray(arr)) {
+                    arr.forEach(k => {
+                        if (typeof k === "string" && k.startsWith("name:")) {
+                            names.add(k.slice(5).trim().toLowerCase());
+                        }
+                    });
+                }
+                return names;
+            } catch (e) {
+                return new Set();
+            }
+        }
+
+        function getMatchedProductStock(name) {
+            const clean = String(name || "").trim().toLowerCase();
+            if (!clean) return null;
+            try {
+                const prods = JSON.parse(localStorage.getItem("adminProducts")) || [];
+                const found = Array.isArray(prods)
+                    ? prods.find(p => p && String(p.name || "").trim().toLowerCase() === clean)
+                    : null;
+                if (found && found.stock !== undefined) {
+                    return Math.max(0, Number(found.stock) || 0);
+                }
+            } catch (e) {}
+            return null;
+        }
 
         function getActiveUserScopeId() {
             try {
@@ -172,15 +219,19 @@
 
         async function syncCartWithMongoProducts() {
             try {
-                const res = await fetch(`${API_BASE_URL}/products`);
+                const res = await fetch(`${API_BASE_URL}/products`, { cache: "no-store" });
                 if (!res.ok) return;
                 const remoteProds = await res.json();
-                if (!Array.isArray(remoteProds) || remoteProds.length === 0) return;
+                if (!Array.isArray(remoteProds)) return;
 
+                const deletedNames = getDeletedProductNameSet();
                 const byName = new Map();
                 remoteProds.forEach(p => {
                     if (p && p.name) {
-                        byName.set(String(p.name).trim().toLowerCase(), p);
+                        const k = String(p.name).trim().toLowerCase();
+                        if (!deletedNames.has(k)) {
+                            byName.set(k, p);
+                        }
                     }
                 });
 
@@ -190,7 +241,7 @@
                     const match = byName.get(String(item.name || "").trim().toLowerCase());
                     if (!match) return item;
                     const nextPrice = Number(match.price);
-                    const nextImg = match.image || item.image || item.img || "images/logo.png";
+                    const nextImg = resolveCartImgSrc(match.image || item.image || item.img || "images/logo.png");
                     if ((Number.isFinite(nextPrice) && nextPrice > 0 && nextPrice !== Number(item.price)) || nextImg !== (item.image || item.img)) {
                         changed = true;
                         return {
@@ -214,10 +265,18 @@
         function updateCartQty(index, delta) {
             const cart = readUserCart();
             if (!cart[index]) return;
-            const nextQty = (Number(cart[index].qty) || 1) + delta;
+            const currentQty = Number(cart[index].qty) || 1;
+            const nextQty = currentQty + delta;
             if (nextQty <= 0) {
                 cart.splice(index, 1);
             } else {
+                if (delta > 0) {
+                    const maxStock = getMatchedProductStock(cart[index].name);
+                    if (maxStock !== null && nextQty > maxStock) {
+                        alert(`Maximum ${maxStock} stock available hai.`);
+                        return;
+                    }
+                }
                 cart[index].qty = nextQty;
             }
             writeUserCart(cart);
@@ -289,12 +348,12 @@
             container.innerHTML = cart.map((item, idx) => {
                 const qty = Number(item.qty) || 1;
                 const unitPrice = Number(item.price) || 0;
-                const imgSrc = item.image || item.img || "images/logo.png";
+                const imgSrc = resolveCartImgSrc(item.image || item.img || "images/logo.png");
 
                 return `
                     <div class="cart-item-card">
                         <div class="cart-item-left">
-                            <img src="${imgSrc}" alt="${item.name}" class="cart-item-img" onerror="this.src='images/logo.png'">
+                            <img src="${imgSrc}" alt="${item.name}" class="cart-item-img" onerror="this.onerror=null;this.src='images/logo.png'">
                             <div>
                                 <h4 class="cart-item-title">${item.name}</h4>
                                 <p class="cart-item-meta">₹${unitPrice} × ${qty} = ₹${unitPrice * qty}</p>
@@ -324,6 +383,28 @@
                     renderUserCartPage();
                 }
             });
+
+            window.addEventListener("focus", function() {
+                renderUserCartPage();
+                syncCartWithMongoProducts();
+            });
+
+            document.addEventListener("visibilitychange", function() {
+                if (!document.hidden) {
+                    renderUserCartPage();
+                    syncCartWithMongoProducts();
+                }
+            });
+
+            try {
+                if (typeof BroadcastChannel !== "undefined") {
+                    const bc = new BroadcastChannel("maimasala_orders_sync");
+                    bc.onmessage = function() {
+                        renderUserCartPage();
+                        syncCartWithMongoProducts();
+                    };
+                }
+            } catch (e) {}
 
             setInterval(function() {
                 const scopedKey = getScopedCartKey();

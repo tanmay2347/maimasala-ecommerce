@@ -45,9 +45,41 @@
         </div>
     </div>
 
-    
-
     <!-- JS Link -->
     <script src="js/main.js"></script>
-<script src="js/auto-sync.js"></script>  </body>
+    <script src="js/cart.js"></script>
+    <script src="js/auto-sync.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            if (typeof window.updateCartCount === "function") {
+                window.updateCartCount();
+            }
+
+            window.addEventListener("storage", function (e) {
+                if (!e.key || e.key.startsWith("cart__") || e.key === "currentUser" || e.key === "isUserLoggedIn") {
+                    if (typeof window.updateCartCount === "function") {
+                        window.updateCartCount();
+                    }
+                }
+            });
+
+            window.addEventListener("focus", function () {
+                if (typeof window.updateCartCount === "function") {
+                    window.updateCartCount();
+                }
+            });
+
+            try {
+                if (typeof BroadcastChannel !== "undefined") {
+                    const bc = new BroadcastChannel("maimasala_orders_sync");
+                    bc.onmessage = function () {
+                        if (typeof window.updateCartCount === "function") {
+                            window.updateCartCount();
+                        }
+                    };
+                }
+            } catch (e) {}
+        });
+    </script>
+</body>
 </html>

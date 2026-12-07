@@ -107,9 +107,9 @@
     <script src="js/main.js"></script>
     <script src="js/cart.js"></script>
     <script>
-        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
-        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
         const API_BASE_URL = window.MAIMASALA_API_BASE || "https://maimasala-ecommerce.onrender.com/api";
+        const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
+        const DELETED_KEYS_STORAGE = "maimasalaDeletedProductKeys";
 
         const DEFAULT_SHOP_CATALOG = [
             {
@@ -128,13 +128,46 @@
 
         let showAllSpicesCatalog = false;
 
+        function resolveShopImgSrc(raw) {
+            if (typeof raw !== "string") return "images/logo.png";
+            const trimmed = raw.trim();
+            if (!trimmed || trimmed.toLowerCase().includes("fakepath")) return "images/logo.png";
+            if (
+                trimmed.startsWith("data:image/") ||
+                trimmed.startsWith("http://") ||
+                trimmed.startsWith("https://") ||
+                trimmed.startsWith("images/")
+            ) {
+                return trimmed;
+            }
+            return `${BACKEND_ORIGIN}/${trimmed.replace(/^\/+/, "")}`;
+        }
+
+        function getShopDeletedSet() {
+            try {
+                const arr = JSON.parse(localStorage.getItem(DELETED_KEYS_STORAGE) || "[]");
+                return new Set(Array.isArray(arr) ? arr : []);
+            } catch (e) {
+                return new Set();
+            }
+        }
+
+        function isShopProductDeleted(prod, deletedSet) {
+            if (!prod) return false;
+            if (prod.id !== undefined && prod.id !== null && deletedSet.has(`id:${String(prod.id)}`)) return true;
+            if (prod._id && deletedSet.has(`_id:${String(prod._id)}`)) return true;
+            if (prod.name && deletedSet.has(`name:${String(prod.name).trim().toLowerCase()}`)) return true;
+            return false;
+        }
+
         async function syncShopProductsFromMongoDB() {
             try {
-                const res = await fetch(`${API_BASE_URL}/products`);
+                const res = await fetch(`${API_BASE_URL}/products`, { cache: "no-store" });
                 if (!res.ok) return;
                 const remoteList = await res.json();
-                if (!Array.isArray(remoteList) || remoteList.length === 0) return;
+                if (!Array.isArray(remoteList)) return;
 
+                const deletedSet = getShopDeletedSet();
                 let localList = [];
                 try {
                     localList = JSON.parse(localStorage.getItem("adminProducts")) || [];
@@ -143,11 +176,14 @@
                     localList = [];
                 }
 
+                const cleanLocal = localList.filter(p => !isShopProductDeleted(p, deletedSet));
+                const cleanRemote = remoteList.filter(rp => !isShopProductDeleted(rp, deletedSet));
+
                 const byName = new Map();
-                localList.forEach(p => {
+                cleanLocal.forEach(p => {
                     if (p && p.name) byName.set(String(p.name).trim().toLowerCase(), p);
                 });
-                remoteList.forEach(rp => {
+                cleanRemote.forEach(rp => {
                     if (rp && rp.name) {
                         const key = String(rp.name).trim().toLowerCase();
                         const prev = byName.get(key) || {};
@@ -243,7 +279,7 @@
             const cart = readShopUserCart();
             const cleanName = (name || "").trim();
             const numPrice = Number(price) || 0;
-            const imgSrc = image || "images/logo.png";
+            const imgSrc = resolveShopImgSrc(image || "images/logo.png");
 
             const idx = cart.findIndex(item => (item.name || "").trim().toLowerCase() === cleanName.toLowerCase());
             if (idx > -1) {
@@ -255,35 +291,96 @@
             syncShopCartBadge();
         }
 
+        function recordShopViewedItem(item) {
+            if (!item || !item.name) return;
+            const cleanName = String(item.name).trim();
+            const entry = {
+                name: cleanName,
+                price: Number(item.price) || 0,
+                image: resolveShopImgSrc(item.image || "images/logo.png"),
+                url: item.detailHref || item.url || `product-detail.html?name=${encodeURIComponent(cleanName)}&price=${encodeURIComponent(item.price || 0)}`,
+                viewedAt: Date.now()
+            };
+
+            const keys = ["recentlyViewedProducts"];
+            const scoped = shopUKey("recentlyViewedProducts");
+            if (scoped) keys.push(scoped);
+
+            keys.forEach(k => {
+                try {
+                    let list = JSON.parse(localStorage.getItem(k) || "[]");
+                    if (!Array.isArray(list)) list = [];
+                    list = list.filter(x => String((x && x.name) || "").trim().toLowerCase() !== cleanName.toLowerCase());
+                    list.unshift(entry);
+                    localStorage.setItem(k, JSON.stringify(list.slice(0, 12)));
+                } catch (e) {}
+            });
+        }
+
         function readViewedProductsForUser() {
-            const key = shopUKey("recentlyViewedProducts");
-            if (!key) return [];
-            try {
-                const list = JSON.parse(localStorage.getItem(key));
-                return Array.isArray(list) ? list : [];
-            } catch (e) {
-                return [];
-            }
+            const deletedSet = getShopDeletedSet();
+            const keys = [];
+            const scoped = shopUKey("recentlyViewedProducts");
+            if (scoped) keys.push(scoped);
+            keys.push("recentlyViewedProducts");
+
+            const combined = [];
+            keys.forEach(k => {
+                try {
+                    const list = JSON.parse(localStorage.getItem(k) || "[]");
+                    if (Array.isArray(list)) combined.push(...list);
+                } catch (e) {}
+            });
+
+            const catalogMap = new Map();
+            getFullCatalogItems().forEach(catItem => {
+                if (catItem && catItem.name) {
+                    catalogMap.set(String(catItem.name).trim().toLowerCase(), catItem);
+                }
+            });
+
+            const seen = new Set();
+            const result = [];
+            combined.forEach(item => {
+                if (!item || typeof item !== "object" || !item.name) return;
+                const key = String(item.name).trim().toLowerCase();
+                if (seen.has(key) || deletedSet.has(`name:${key}`)) return;
+                seen.add(key);
+
+                const latestCat = catalogMap.get(key);
+                result.push({
+                    name: latestCat ? latestCat.name : item.name,
+                    price: latestCat ? latestCat.price : (Number(item.price) || 0),
+                    image: resolveShopImgSrc((latestCat && latestCat.image) || item.image || item.img || "images/logo.png"),
+                    detailHref: (latestCat && latestCat.detailHref) || item.url || `product-detail.html?name=${encodeURIComponent(item.name)}&price=${encodeURIComponent(item.price || 0)}`,
+                    checkoutHref: latestCat ? latestCat.checkoutHref : `checkout.html?product=${encodeURIComponent(item.name)}&price=${encodeURIComponent(item.price || 0)}`
+                });
+            });
+
+            return result;
         }
 
         function getFullCatalogItems() {
-            const adminProducts = JSON.parse(localStorage.getItem("adminProducts")) || [];
+            const deletedSet = getShopDeletedSet();
+            const adminProducts = (JSON.parse(localStorage.getItem("adminProducts")) || []).filter(p => !isShopProductDeleted(p, deletedSet));
             const items = DEFAULT_SHOP_CATALOG.map(p => ({
                 name: p.name,
                 price: p.price,
-                image: p.image,
+                image: resolveShopImgSrc(p.image),
                 detailHref: p.url,
-                checkoutHref: `checkout.html?product=${encodeURIComponent(p.name)}&price=${encodeURIComponent(p.price)}&img=${encodeURIComponent(p.image)}`
+                checkoutHref: `checkout.html?product=${encodeURIComponent(p.name)}&price=${encodeURIComponent(p.price)}&img=${encodeURIComponent(resolveShopImgSrc(p.image))}`
             }));
 
             adminProducts.forEach((prod, index) => {
-                const safeImgParam = (prod.image && !String(prod.image).startsWith("data:"))
-                    ? `&img=${encodeURIComponent(prod.image)}`
+                if (!prod || !prod.name) return;
+                const resolvedImg = resolveShopImgSrc(prod.image);
+                const safeImgParam = (resolvedImg && !String(resolvedImg).startsWith("data:"))
+                    ? `&img=${encodeURIComponent(resolvedImg)}`
                     : `&adminIndex=${index}`;
                 items.push({
                     name: prod.name,
                     price: prod.price,
-                    image: prod.image || "images/logo.png",
+                    image: resolvedImg,
                     detailHref: `product-detail.html?adminIndex=${index}`,
                     checkoutHref: `checkout.html?product=${encodeURIComponent(prod.name)}&price=${encodeURIComponent(prod.price)}${safeImgParam}`
                 });
@@ -293,14 +390,14 @@
         }
 
         function buildProductCardHtml(item) {
-            const imgSrc = item.image || "images/logo.png";
+            const imgSrc = resolveShopImgSrc(item.image || "images/logo.png");
             const detailHref = item.detailHref || `product-detail.html?name=${encodeURIComponent(item.name)}&price=${encodeURIComponent(item.price)}&img=${encodeURIComponent(imgSrc)}`;
             const checkoutHref = item.checkoutHref || `checkout.html?product=${encodeURIComponent(item.name)}&price=${encodeURIComponent(item.price)}&img=${encodeURIComponent(imgSrc)}`;
 
             return `
-                <div class="product-card">
+                <div class="product-card" data-prod-name="${encodeURIComponent(item.name)}" data-prod-price="${item.price}" data-prod-img="${encodeURIComponent(imgSrc)}" data-prod-url="${encodeURIComponent(detailHref)}">
                     <a href="${detailHref}" style="text-decoration: none; color: inherit; display: block;">
-                        <img src="${imgSrc}" alt="${item.name}" onerror="this.src='images/logo.png'">
+                        <img src="${imgSrc}" alt="${item.name}" onerror="this.onerror=null;this.src='images/logo.png';">
                         <h3>${item.name}</h3>
                     </a>
                     <p class="price">₹${item.price}</p>
@@ -374,17 +471,42 @@
                     return;
                 }
 
+                const cardEl = e.target.closest("#shop-product-grid .product-card");
+                if (cardEl) {
+                    recordShopViewedItem({
+                        name: decodeURIComponent(cardEl.getAttribute("data-prod-name") || ""),
+                        price: cardEl.getAttribute("data-prod-price") || 0,
+                        image: decodeURIComponent(cardEl.getAttribute("data-prod-img") || "images/logo.png"),
+                        url: decodeURIComponent(cardEl.getAttribute("data-prod-url") || "")
+                    });
+                }
+
                 const buyBtn = e.target.closest("#shop-product-grid .btn-buy-single");
                 if (buyBtn) {
                     requireLoginForShopAction(e);
                 }
             }, true);
+
+            window.addEventListener("focus", function() {
+                renderShopPage();
+                syncShopProductsFromMongoDB();
+            });
+
+            try {
+                if (typeof BroadcastChannel !== "undefined") {
+                    const bc = new BroadcastChannel("maimasala_orders_sync");
+                    bc.onmessage = function() {
+                        renderShopPage();
+                        syncShopProductsFromMongoDB();
+                    };
+                }
+            } catch (e) {}
         });
 
         window.addEventListener("storage", function(e) {
             const viewedKey = shopUKey("recentlyViewedProducts");
             const cartKey = shopUKey("cart");
-            if (!e.key || e.key === "adminProducts" || e.key === viewedKey || e.key === cartKey || e.key === "currentUser" || e.key === "isUserLoggedIn") {
+            if (!e.key || e.key === "adminProducts" || e.key === "recentlyViewedProducts" || e.key === viewedKey || e.key === cartKey || e.key === "currentUser" || e.key === "isUserLoggedIn") {
                 renderShopPage();
                 syncShopCartBadge();
             }

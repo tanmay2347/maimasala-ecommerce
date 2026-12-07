@@ -87,14 +87,29 @@
     <script src="js/main.js"></script>
     <script src="js/cart.js"></script>
     <script>
-        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
-        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
         const API_BASE_URL = window.MAIMASALA_API_BASE || "https://maimasala-ecommerce.onrender.com/api";
+        const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
 
         const ADMIN_FEED_KEY = "maimasalaAllCustomerOrders";
+        const ORDERS_CHANNEL_NAME = "maimasala_orders_sync";
         let expandedCustomerOrders = new Set();
         let lastOrdersPageSnapshot = "";
         let mongoUserOrdersCache = [];
+
+        function resolveOrderImgSrc(raw) {
+            if (typeof raw !== "string") return "images/logo.png";
+            const trimmed = raw.trim();
+            if (!trimmed || trimmed.toLowerCase().includes("fakepath")) return "images/logo.png";
+            if (
+                trimmed.startsWith("data:image/") ||
+                trimmed.startsWith("http://") ||
+                trimmed.startsWith("https://") ||
+                trimmed.startsWith("images/")
+            ) {
+                return trimmed;
+            }
+            return `${BACKEND_ORIGIN}/${trimmed.replace(/^\/+/, "")}`;
+        }
 
         function getActiveUserScopeId() {
             try {
@@ -185,7 +200,7 @@
             }
 
             try {
-                const res = await fetch(`${API_BASE_URL}/orders`);
+                const res = await fetch(`${API_BASE_URL}/orders`, { cache: "no-store" });
                 if (!res.ok) return;
                 const allRemote = await res.json();
                 if (!Array.isArray(allRemote)) return;
@@ -198,12 +213,13 @@
                     return cleanUserPhone && ordPhone && cleanUserPhone === ordPhone;
                 });
 
-                mongoUserOrdersCache = mine;
-                if (mine.length > 0) {
-                    syncOrdersFromAdminFeed();
-                    renderOrders();
-                    lastOrdersPageSnapshot = getOrdersPageSnapshot();
-                }
+                const remoteIds = new Set(mine.map(o => String(o.id || "")));
+                const localOnly = mongoUserOrdersCache.filter(o => o && o.id && !remoteIds.has(String(o.id)));
+                mongoUserOrdersCache = [...mine, ...localOnly];
+
+                syncOrdersFromAdminFeed();
+                renderOrders();
+                lastOrdersPageSnapshot = getOrdersPageSnapshot();
             } catch (err) {
                 // Backend unreachable ho toh localStorage orders chalte rahenge
             }
@@ -226,10 +242,26 @@
             const completedKey = uKey("completedOrders");
             if (!scopeId || !ordersKey || !completedKey) return;
 
-            const feed = JSON.parse(localStorage.getItem(ADMIN_FEED_KEY)) || [];
+            let activeList = [];
+            let completedList = [];
+            try {
+                activeList = JSON.parse(localStorage.getItem(ordersKey)) || [];
+                completedList = JSON.parse(localStorage.getItem(completedKey)) || [];
+            } catch (e) {
+                activeList = [];
+                completedList = [];
+            }
+
+            let feed = [];
+            try {
+                feed = JSON.parse(localStorage.getItem(ADMIN_FEED_KEY)) || [];
+            } catch (e) {
+                feed = [];
+            }
+
             const localFeedOrders = feed.filter(o => o && o.id && (!o.customerId || o.customerId === scopeId));
-            const combinedFeed = [...mongoUserOrdersCache, ...localFeedOrders];
-            if (combinedFeed.length === 0) return;
+            const combinedFeed = [...activeList, ...mongoUserOrdersCache, ...localFeedOrders];
+            if (combinedFeed.length === 0 && completedList.length === 0) return;
 
             const feedMap = new Map();
             combinedFeed.forEach(o => {
@@ -238,9 +270,6 @@
                     feedMap.set(String(o.id), { ...prev, ...o });
                 }
             });
-
-            let activeList = JSON.parse(localStorage.getItem(ordersKey)) || [];
-            let completedList = JSON.parse(localStorage.getItem(completedKey)) || [];
 
             const knownIds = new Set([
                 ...activeList.map(o => String(o.id)),
@@ -298,6 +327,10 @@
             lastOrdersPageSnapshot = getOrdersPageSnapshot();
             fetchOrdersFromMongoDB();
 
+            try {
+                sessionStorage.removeItem("maimasalaLastPlacedOrderId");
+            } catch (e) {}
+
             window.addEventListener("storage", function(e) {
                 if (e.key === ADMIN_FEED_KEY || e.key === uKey("orders") || e.key === uKey("completedOrders") || e.key === uKey("cart") || e.key === null) {
                     syncOrdersFromAdminFeed();
@@ -306,6 +339,31 @@
                     lastOrdersPageSnapshot = getOrdersPageSnapshot();
                 }
             });
+
+            window.addEventListener("focus", function() {
+                syncOrdersFromAdminFeed();
+                renderOrders();
+                fetchOrdersFromMongoDB();
+            });
+
+            document.addEventListener("visibilitychange", function() {
+                if (!document.hidden) {
+                    syncOrdersFromAdminFeed();
+                    renderOrders();
+                    fetchOrdersFromMongoDB();
+                }
+            });
+
+            try {
+                if (typeof BroadcastChannel !== "undefined") {
+                    const bc = new BroadcastChannel(ORDERS_CHANNEL_NAME);
+                    bc.onmessage = function() {
+                        syncOrdersFromAdminFeed();
+                        renderOrders();
+                        fetchOrdersFromMongoDB();
+                    };
+                }
+            } catch (e) {}
 
             setInterval(function() {
                 fetchOrdersFromMongoDB();
@@ -423,7 +481,7 @@
 
                 const itemsList = (order.items || []).map(i => `
                     <div class="order-item-row">
-                        <img src="${i.image || 'images/logo.png'}" alt="${i.name}" class="order-item-img">
+                        <img src="${resolveOrderImgSrc(i.image)}" alt="${i.name}" onerror="this.onerror=null;this.src='images/logo.png';" class="order-item-img">
                         <div class="order-item-details">
                             <h4>${i.name}</h4>
                             <p style="color: #d9534f; font-weight: bold;">₹${i.price}</p>

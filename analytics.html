@@ -334,9 +334,8 @@
     </footer>
 
     <script>
-        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
-        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
         const API_BASE_URL = window.MAIMASALA_API_BASE || "https://maimasala-ecommerce.onrender.com/api";
+        const DELETED_KEYS_STORAGE = "maimasalaDeletedProductKeys";
 
         let salesChartInstance = null;
         let mongoOrdersCache = [];
@@ -360,13 +359,22 @@
 
             loadAnalyticsDashboard();
             syncAnalyticsFromMongoDB();
+
+            window.addEventListener("storage", loadAnalyticsDashboard);
+            window.addEventListener("focus", syncAnalyticsFromMongoDB);
+            try {
+                if (typeof BroadcastChannel !== "undefined") {
+                    const bc = new BroadcastChannel("maimasala_orders_sync");
+                    bc.onmessage = syncAnalyticsFromMongoDB;
+                }
+            } catch (e) {}
         });
 
         async function syncAnalyticsFromMongoDB() {
             try {
                 const [ordersRes, productsRes] = await Promise.allSettled([
-                    fetch(`${API_BASE_URL}/orders`),
-                    fetch(`${API_BASE_URL}/products`)
+                    fetch(`${API_BASE_URL}/orders`, { cache: "no-store" }),
+                    fetch(`${API_BASE_URL}/products`, { cache: "no-store" })
                 ]);
 
                 let changed = false;
@@ -405,6 +413,18 @@
             }
         }
 
+        function getDeletedSet() {
+            return new Set(safeParseList(localStorage.getItem(DELETED_KEYS_STORAGE)).map(String));
+        }
+
+        function isProductDeleted(p, deletedSet) {
+            if (!p) return false;
+            if (p.id !== undefined && p.id !== null && deletedSet.has(`id:${String(p.id)}`)) return true;
+            if (p._id && deletedSet.has(`_id:${String(p._id)}`)) return true;
+            if (p.name && deletedSet.has(`name:${String(p.name).trim().toLowerCase()}`)) return true;
+            return false;
+        }
+
         function getAllOrdersMerged() {
             const adminFeed = safeParseList(localStorage.getItem("maimasalaAllCustomerOrders"));
             const activeOrders = safeParseList(localStorage.getItem("orders"));
@@ -431,18 +451,28 @@
                 const key = String(ord.id || ("ord-" + idx));
                 if (!seen.has(key)) {
                     seen.add(key);
-                    merged.push(ord);
+                    const ship = (ord.shipping && typeof ord.shipping === "object") ? ord.shipping : {};
+                    const fallbackDate = (ord.date && String(ord.date).trim())
+                        ? String(ord.date).trim()
+                        : (ord.createdAt ? new Date(ord.createdAt).toLocaleDateString() : new Date().toLocaleDateString());
+                    merged.push({
+                        ...ord,
+                        date: fallbackDate,
+                        customerName: ship.name || ord.customerName || "N/A",
+                        customerPhone: ship.phone || ord.customerPhone || "-"
+                    });
                 }
             });
             return merged;
         }
 
         function getAllProductsMerged() {
+            const deletedSet = getDeletedSet();
             const localProds = safeParseList(localStorage.getItem("adminProducts"));
             const seen = new Set();
             const merged = [];
             [...mongoProductsCache, ...localProds].forEach((p, idx) => {
-                if (!p || typeof p !== "object") return;
+                if (!p || typeof p !== "object" || isProductDeleted(p, deletedSet)) return;
                 const key = (p.name || ("prod-" + idx)).trim().toLowerCase();
                 if (!seen.has(key)) {
                     seen.add(key);

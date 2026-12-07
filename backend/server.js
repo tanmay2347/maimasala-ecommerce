@@ -82,6 +82,26 @@ const User = mongoose.model("User", userSchema);
 const Product = mongoose.model("Product", productSchema);
 const Order = mongoose.model("Order", orderSchema);
 
+async function decrementProductStocksForOrder(items) {
+  if (!Array.isArray(items) || items.length === 0) return;
+
+  for (const item of items) {
+    if (!item || !item.name) continue;
+    const cleanName = String(item.name).trim();
+    const qtyOrdered = Math.max(1, Number(item.qty) || 1);
+
+    const prod = await Product.findOne({
+      name: { $regex: new RegExp(`^${cleanName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") }
+    });
+
+    if (prod) {
+      const currentStock = Math.max(0, Number(prod.stock) || 0);
+      prod.stock = Math.max(0, currentStock - qtyOrdered);
+      await prod.save();
+    }
+  }
+}
+
 app.get("/api/health", (req, res) => {
   res.json({ ok: true, dbConnected: mongoose.connection.readyState === 1 || dbConnected });
 });
@@ -165,9 +185,14 @@ app.get("/api/products", async (req, res) => {
 
 app.post("/api/products", async (req, res) => {
   try {
-    const data = req.body || {};
-    const filter = data.id ? { id: data.id } : { name: data.name };
-    const saved = await Product.findOneAndUpdate(filter, data, {
+    const data = { ...(req.body || {}) };
+    delete data._id;
+
+    const filter = data.id !== undefined && data.id !== null && String(data.id).trim() !== ""
+      ? { id: data.id }
+      : { name: data.name };
+
+    const saved = await Product.findOneAndUpdate(filter, { $set: data }, {
       upsert: true,
       new: true,
       setDefaultsOnInsert: true
@@ -232,15 +257,28 @@ app.get("/api/orders", async (req, res) => {
 
 app.post("/api/orders", async (req, res) => {
   try {
-    const data = req.body || {};
+    const data = { ...(req.body || {}) };
+    delete data._id;
     if (!data.id) {
       return res.status(400).json({ error: "Order id is required" });
     }
-    const saved = await Order.findOneAndUpdate({ id: String(data.id) }, data, {
+    if (!data.date || !String(data.date).trim()) {
+      data.date = new Date().toLocaleDateString("en-IN");
+    }
+
+    const orderKey = String(data.id);
+    const alreadyExists = await Order.findOne({ id: orderKey });
+
+    const saved = await Order.findOneAndUpdate({ id: orderKey }, { $set: data }, {
       upsert: true,
       new: true,
       setDefaultsOnInsert: true
     });
+
+    if (!alreadyExists && Array.isArray(data.items) && data.items.length > 0) {
+      await decrementProductStocksForOrder(data.items);
+    }
+
     res.status(201).json(saved);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -249,15 +287,30 @@ app.post("/api/orders", async (req, res) => {
 
 app.patch("/api/orders/:id", async (req, res) => {
   try {
+    const bodyData = { ...(req.body || {}) };
+    delete bodyData._id;
+
     const updated = await Order.findOneAndUpdate(
       { id: String(req.params.id) },
-      { $set: req.body || {} },
+      { $set: bodyData },
       { new: true }
     );
     if (!updated) {
       return res.status(404).json({ error: "Order not found" });
     }
     res.json(updated);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete("/api/orders/:id", async (req, res) => {
+  try {
+    const deleted = await Order.findOneAndDelete({ id: String(req.params.id) });
+    if (!deleted) {
+      return res.status(404).json({ error: "Order not found" });
+    }
+    res.json({ ok: true, deletedId: String(req.params.id) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

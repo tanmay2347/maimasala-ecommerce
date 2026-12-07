@@ -322,6 +322,7 @@
         const API_BASE_URL = window.MAIMASALA_API_BASE || "https://maimasala-ecommerce.onrender.com/api";
         const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
         const DELETED_KEYS_STORAGE = "maimasalaDeletedProductKeys";
+        const SYNC_CHANNEL_NAME = "maimasala_orders_sync";
 
         let activeStockFilter = "ALL";
 
@@ -358,6 +359,15 @@
             localStorage.setItem(DELETED_KEYS_STORAGE, JSON.stringify(Array.from(set)));
         }
 
+        function clearDeletedKeyForProduct(prod) {
+            if (!prod) return;
+            const set = getDeletedKeysSet();
+            if (prod.id !== undefined && prod.id !== null) set.delete(`id:${String(prod.id)}`);
+            if (prod._id) set.delete(`_id:${String(prod._id)}`);
+            if (prod.name) set.delete(`name:${String(prod.name).trim().toLowerCase()}`);
+            localStorage.setItem(DELETED_KEYS_STORAGE, JSON.stringify(Array.from(set)));
+        }
+
         function isProductDeleted(prod, deletedSet) {
             if (!prod) return false;
             if (prod.id !== undefined && prod.id !== null && deletedSet.has(`id:${String(prod.id)}`)) return true;
@@ -379,9 +389,19 @@
             localStorage.setItem("adminProducts", JSON.stringify(Array.isArray(list) ? list : []));
         }
 
+        function broadcastProductSync() {
+            try {
+                if (typeof BroadcastChannel !== "undefined") {
+                    const bc = new BroadcastChannel(SYNC_CHANNEL_NAME);
+                    bc.postMessage({ type: "PRODUCTS_UPDATED", at: Date.now() });
+                    bc.close();
+                }
+            } catch (e) {}
+        }
+
         async function syncProductsFromMongoDB() {
             try {
-                const res = await fetch(`${API_BASE_URL}/products`);
+                const res = await fetch(`${API_BASE_URL}/products`, { cache: "no-store" });
                 if (!res.ok) return;
                 const remoteList = await res.json();
                 if (!Array.isArray(remoteList)) return;
@@ -412,8 +432,8 @@
         async function pushProductUpdateToMongoDB(prodObj) {
             if (!prodObj || typeof prodObj !== "object") return;
             try {
-                const identifier = prodObj._id || prodObj.id || encodeURIComponent(prodObj.name || "");
-                if (identifier) {
+                const identifier = prodObj._id || prodObj.id || prodObj.name || "";
+                if (identifier !== "") {
                     const putRes = await fetch(`${API_BASE_URL}/products/${encodeURIComponent(String(identifier))}`, {
                         method: "PUT",
                         headers: { "Content-Type": "application/json" },
@@ -454,6 +474,34 @@
 
             renderProducts();
             syncProductsFromMongoDB();
+
+            window.addEventListener("storage", function(e) {
+                if (!e.key || e.key === "adminProducts" || e.key === DELETED_KEYS_STORAGE) {
+                    renderProducts();
+                }
+            });
+
+            window.addEventListener("focus", function() {
+                renderProducts();
+                syncProductsFromMongoDB();
+            });
+
+            document.addEventListener("visibilitychange", function() {
+                if (!document.hidden) {
+                    renderProducts();
+                    syncProductsFromMongoDB();
+                }
+            });
+
+            try {
+                if (typeof BroadcastChannel !== "undefined") {
+                    const bc = new BroadcastChannel(SYNC_CHANNEL_NAME);
+                    bc.onmessage = function() {
+                        renderProducts();
+                        syncProductsFromMongoDB();
+                    };
+                }
+            } catch (e) {}
 
             const menuToggle = document.getElementById("menu-toggle");
             const sidebar = document.getElementById("sidebar");
@@ -534,6 +582,7 @@
 
             writeLocalProducts(products);
             renderProducts();
+            broadcastProductSync();
             await pushProductUpdateToMongoDB(products[index]);
         }
 
@@ -637,6 +686,7 @@
             products.splice(index, 1);
             writeLocalProducts(products);
             renderProducts();
+            broadcastProductSync();
 
             await deleteProductFromMongoDB(target);
         }
@@ -688,10 +738,12 @@
                 desc
             };
 
+            clearDeletedKeyForProduct(updatedProd);
             products[index] = updatedProd;
             writeLocalProducts(products);
             closeEditModal();
             renderProducts();
+            broadcastProductSync();
 
             await pushProductUpdateToMongoDB(updatedProd);
             alert("Product updated successfully!");

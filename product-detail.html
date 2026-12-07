@@ -397,9 +397,9 @@
 
     <!-- Script to Load Product Details, Multi-Image Scroller, Box Pack Info, Live Stock & Other Products -->
     <script>
-        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
-        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
         const API_BASE_URL = window.MAIMASALA_API_BASE || "https://maimasala-ecommerce.onrender.com/api";
+        const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
+        const DELETED_KEYS_STORAGE = "maimasalaDeletedProductKeys";
 
         const STATIC_PRODUCTS = [
             {
@@ -429,13 +429,67 @@
         let currentGalleryImages = ["images/logo.png"];
         let activeSlideIndex = 0;
 
+        function resolveDetailImgSrc(raw) {
+            if (typeof raw !== "string") return "images/logo.png";
+            const trimmed = raw.trim();
+            if (!trimmed || trimmed.toLowerCase().includes("fakepath")) return "images/logo.png";
+            if (
+                trimmed.startsWith("data:image/") ||
+                trimmed.startsWith("http://") ||
+                trimmed.startsWith("https://") ||
+                trimmed.startsWith("images/")
+            ) {
+                return trimmed;
+            }
+            return `${BACKEND_ORIGIN}/${trimmed.replace(/^\/+/, "")}`;
+        }
+
+        function getDetailDeletedSet() {
+            try {
+                const arr = JSON.parse(localStorage.getItem(DELETED_KEYS_STORAGE) || "[]");
+                return new Set(Array.isArray(arr) ? arr : []);
+            } catch (e) {
+                return new Set();
+            }
+        }
+
+        function isDetailProductDeleted(prod, deletedSet) {
+            if (!prod) return false;
+            if (prod.id !== undefined && prod.id !== null && deletedSet.has(`id:${String(prod.id)}`)) return true;
+            if (prod._id && deletedSet.has(`_id:${String(prod._id)}`)) return true;
+            if (prod.name && deletedSet.has(`name:${String(prod.name).trim().toLowerCase()}`)) return true;
+            return false;
+        }
+
+        function recordRecentlyViewedProduct(prodInfo) {
+            const scopeId = getDetailUserScopeId();
+            if (!scopeId || !prodInfo || !prodInfo.name) return;
+            try {
+                const key = `recentlyViewedProducts__${scopeId}`;
+                let list = JSON.parse(localStorage.getItem(key) || "[]");
+                if (!Array.isArray(list)) list = [];
+                const cleanName = String(prodInfo.name).trim();
+                list = list.filter(item => String(item.name || "").trim().toLowerCase() !== cleanName.toLowerCase());
+                list.unshift({
+                    name: cleanName,
+                    price: Number(prodInfo.price) || 0,
+                    image: resolveDetailImgSrc(prodInfo.image || "images/logo.png"),
+                    adminIndex: prodInfo.adminIndex !== undefined ? prodInfo.adminIndex : null,
+                    url: prodInfo.url || `product-detail.html?name=${encodeURIComponent(cleanName)}&price=${encodeURIComponent(prodInfo.price || 0)}`,
+                    viewedAt: Date.now()
+                });
+                localStorage.setItem(key, JSON.stringify(list.slice(0, 12)));
+            } catch (e) {}
+        }
+
         async function syncDetailProductsFromMongoDB() {
             try {
-                const res = await fetch(`${API_BASE_URL}/products`);
+                const res = await fetch(`${API_BASE_URL}/products`, { cache: "no-store" });
                 if (!res.ok) return;
                 const remoteList = await res.json();
-                if (!Array.isArray(remoteList) || remoteList.length === 0) return;
+                if (!Array.isArray(remoteList)) return;
 
+                const deletedSet = getDetailDeletedSet();
                 let localList = [];
                 try {
                     localList = JSON.parse(localStorage.getItem("adminProducts")) || [];
@@ -444,11 +498,14 @@
                     localList = [];
                 }
 
+                const cleanLocal = localList.filter(p => !isDetailProductDeleted(p, deletedSet));
+                const cleanRemote = remoteList.filter(rp => !isDetailProductDeleted(rp, deletedSet));
+
                 const byName = new Map();
-                localList.forEach(p => {
+                cleanLocal.forEach(p => {
                     if (p && p.name) byName.set(String(p.name).trim().toLowerCase(), p);
                 });
-                remoteList.forEach(rp => {
+                cleanRemote.forEach(rp => {
                     if (rp && rp.name) {
                         const key = String(rp.name).trim().toLowerCase();
                         const prev = byName.get(key) || {};
@@ -465,14 +522,14 @@
 
         function buildProductGalleryList(primaryImg, extraImages) {
             const candidates = [];
-            if (primaryImg) candidates.push(primaryImg);
+            if (primaryImg) candidates.push(resolveDetailImgSrc(primaryImg));
             if (Array.isArray(extraImages)) {
                 extraImages.forEach(img => {
-                    if (img) candidates.push(img);
+                    if (img) candidates.push(resolveDetailImgSrc(img));
                 });
             }
             STATIC_PRODUCTS.forEach(sp => {
-                if (sp.image) candidates.push(sp.image);
+                if (sp.image) candidates.push(resolveDetailImgSrc(sp.image));
             });
             candidates.push("images/logo.png");
 
@@ -528,14 +585,14 @@
 
             track.innerHTML = currentGalleryImages.map((src, i) => `
                 <div class="multi-slide-item">
-                    <img ${i === 0 ? 'id="detail-img"' : ''} src="${src}" alt="${prodName || 'Product'} view ${i + 1}" onerror="this.src='images/logo.png'">
+                    <img ${i === 0 ? 'id="detail-img"' : ''} src="${src}" alt="${prodName || 'Product'} view ${i + 1}" onerror="this.onerror=null;this.src='images/logo.png';">
                 </div>
             `).join("");
 
             if (thumbsRow) {
                 thumbsRow.innerHTML = currentGalleryImages.map((src, i) => `
                     <button type="button" class="scroller-thumb-btn ${i === 0 ? 'active' : ''}" onclick="goToGallerySlide(${i})" aria-label="View image ${i + 1}">
-                        <img src="${src}" alt="Thumb ${i + 1}" onerror="this.src='images/logo.png'">
+                        <img src="${src}" alt="Thumb ${i + 1}" onerror="this.onerror=null;this.src='images/logo.png';">
                     </button>
                 `).join("");
             }
@@ -625,7 +682,7 @@
             const cart = readDetailUserCart();
             const cleanName = (name || "").trim();
             const numPrice = Number(price) || 0;
-            const imgSrc = image || "images/logo.png";
+            const imgSrc = resolveDetailImgSrc(image || "images/logo.png");
 
             const idx = cart.findIndex(item => (item.name || "").trim().toLowerCase() === cleanName.toLowerCase());
             if (idx > -1) {
@@ -638,8 +695,9 @@
         }
 
         function buildSafeCheckoutUrl(name, price, img, adminIndex) {
-            const isBase64 = typeof img === "string" && img.startsWith("data:");
-            const imgParam = (!isBase64 && img) ? `&img=${encodeURIComponent(img)}` : "";
+            const resolved = resolveDetailImgSrc(img);
+            const isBase64 = typeof resolved === "string" && resolved.startsWith("data:");
+            const imgParam = (!isBase64 && resolved) ? `&img=${encodeURIComponent(resolved)}` : "";
             const idxParam = (adminIndex !== null && adminIndex !== undefined && adminIndex !== "")
                 ? `&adminIndex=${encodeURIComponent(adminIndex)}`
                 : "";
@@ -723,7 +781,8 @@
             const grid = document.getElementById("related-product-grid");
             if (!grid) return;
 
-            const adminProducts = JSON.parse(localStorage.getItem("adminProducts")) || [];
+            const deletedSet = getDetailDeletedSet();
+            const adminProducts = (JSON.parse(localStorage.getItem("adminProducts")) || []).filter(p => !isDetailProductDeleted(p, deletedSet));
             const allCards = [];
 
             STATIC_PRODUCTS.forEach(p => {
@@ -734,7 +793,7 @@
                         stock: p.stock,
                         packetWeight: p.packetWeight,
                         packetsPerBox: p.packetsPerBox,
-                        image: p.image,
+                        image: resolveDetailImgSrc(p.image),
                         adminIndex: null,
                         detailHref: p.url
                     });
@@ -742,14 +801,14 @@
             });
 
             adminProducts.forEach((p, idx) => {
-                if (p.name.toLowerCase() !== (currentProductName || "").toLowerCase()) {
+                if (p && p.name && p.name.toLowerCase() !== (currentProductName || "").toLowerCase()) {
                     allCards.push({
                         name: p.name,
                         price: p.price,
                         stock: p.stock !== undefined ? Number(p.stock) : 10,
                         packetWeight: p.packetWeight,
                         packetsPerBox: p.packetsPerBox,
-                        image: p.image,
+                        image: resolveDetailImgSrc(p.image),
                         adminIndex: idx,
                         detailHref: `product-detail.html?adminIndex=${idx}`
                     });
@@ -767,12 +826,12 @@
                 const disabledClass = isOut ? "btn-disabled" : "";
                 const packInfo = formatBoxPackDetails(item);
                 const checkoutUrl = buildSafeCheckoutUrl(item.name, item.price, item.image, item.adminIndex);
-                const safeCardImg = item.image || "images/logo.png";
+                const safeCardImg = resolveDetailImgSrc(item.image || "images/logo.png");
 
                 return `
                     <div class="product-card">
                         <a href="${item.detailHref}" style="text-decoration: none; color: inherit; display: block;">
-                            <img src="${safeCardImg}" alt="${item.name}">
+                            <img src="${safeCardImg}" alt="${item.name}" onerror="this.onerror=null;this.src='images/logo.png';">
                             <h3>${item.name}</h3>
                         </a>
                         <p class="price">₹${item.price} <span style="font-size:0.74rem;color:#64748b;font-weight:600;">/ Box</span></p>
@@ -810,7 +869,7 @@
 
                 if (prod) {
                     activeProductName = prod.name;
-                    const prodImg = prod.image || "images/logo.png";
+                    const prodImg = resolveDetailImgSrc(prod.image || "images/logo.png");
                     const extraImgs = Array.isArray(prod.images) ? prod.images : [];
                     renderMultiImageScroller([prodImg, ...extraImgs], prod.name);
 
@@ -823,6 +882,14 @@
 
                     const stockVal = prod.stock !== undefined ? Number(prod.stock) : 10;
                     updateDetailStockUI(stockVal);
+
+                    recordRecentlyViewedProduct({
+                        name: prod.name,
+                        price: prod.price,
+                        image: prodImg,
+                        adminIndex,
+                        url: `product-detail.html?adminIndex=${encodeURIComponent(adminIndex)}`
+                    });
 
                     addBtn.onclick = function(e) {
                         if (stockVal <= 0) return;
@@ -842,7 +909,7 @@
             } else {
                 const name = urlParams.get("name") || "Royal Garam Masala";
                 const price = urlParams.get("price") || 149;
-                const img = urlParams.get("img") || "images/products/vola.png";
+                const img = resolveDetailImgSrc(urlParams.get("img") || "images/products/vola.png");
                 const desc = urlParams.get("desc");
 
                 const matchedStatic = STATIC_PRODUCTS.find(p => p.name.toLowerCase() === name.toLowerCase());
@@ -860,6 +927,14 @@
                 if (desc) descElem.textContent = desc;
 
                 updateDetailStockUI(stockVal);
+
+                recordRecentlyViewedProduct({
+                    name,
+                    price,
+                    image: img,
+                    adminIndex: null,
+                    url: `product-detail.html?name=${encodeURIComponent(name)}&price=${encodeURIComponent(price)}&img=${encodeURIComponent(img)}`
+                });
 
                 addBtn.onclick = function(e) {
                     if (stockVal <= 0) return;
@@ -904,6 +979,14 @@
                     requireLoginForDetailAction(e);
                 }
             }, true);
+
+            window.addEventListener("focus", syncDetailProductsFromMongoDB);
+            try {
+                if (typeof BroadcastChannel !== "undefined") {
+                    const bc = new BroadcastChannel("maimasala_orders_sync");
+                    bc.onmessage = syncDetailProductsFromMongoDB;
+                }
+            } catch (e) {}
         });
 
         window.addEventListener("resize", function() {

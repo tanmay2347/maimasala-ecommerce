@@ -213,7 +213,7 @@
             const remoteOrders = await res.json();
             if (!Array.isArray(remoteOrders)) return;
 
-            const currentFeed = safeParseArray(localStorage.getItem(ADMIN_FEED_KEY));
+            const currentFeed = collectAllAdminOrders();
             const map = new Map();
             currentFeed.forEach((o, i) => {
                 if (o && typeof o === "object") map.set(String(o.id || ("LOC-" + i)), o);

@@ -957,8 +957,6 @@
     </div>
 
     <script>
-        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
-        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
         const API_BASE_URL = window.MAIMASALA_API_BASE || "https://maimasala-ecommerce.onrender.com/api";
 
         const REF_BONUS_AMOUNT = 45;
@@ -1007,7 +1005,7 @@
             if (!user || scopeId === "guest") return false;
 
             try {
-                const res = await fetch(`${API_BASE_URL}/orders`);
+                const res = await fetch(`${API_BASE_URL}/orders`, { cache: "no-store" });
                 if (!res.ok) return false;
                 const allRemote = await res.json();
                 if (!Array.isArray(allRemote)) return false;
@@ -1603,9 +1601,25 @@
             }
         }
 
-        document.addEventListener("DOMContentLoaded", loadAccountData);
+        document.addEventListener("DOMContentLoaded", function() {
+            loadAccountData();
+            window.addEventListener("storage", renderAccountUIOnly);
+            window.addEventListener("focus", loadAccountData);
+            try {
+                if (typeof BroadcastChannel !== "undefined") {
+                    const bc = new BroadcastChannel("maimasala_orders_sync");
+                    bc.onmessage = loadAccountData;
+                }
+            } catch (e) {}
+        });
     </script>
     <script src="js/auto-sync.js"></script>
-    <script src="js/admin-bell.js"></script>
+    <script>
+        if (localStorage.getItem("isAdminLoggedIn") === "true") {
+            const bellScript = document.createElement("script");
+            bellScript.src = "js/admin-bell.js";
+            document.body.appendChild(bellScript);
+        }
+    </script>
 </body>
 </html>

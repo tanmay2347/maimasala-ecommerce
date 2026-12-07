@@ -404,8 +404,6 @@
 
     <!-- Admin JS Logic -->
     <script>
-        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
-        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
         const API_BASE_URL = window.MAIMASALA_API_BASE || "https://maimasala-ecommerce.onrender.com/api";
 
         const ADMIN_FEED_KEY = "maimasalaAllCustomerOrders";
@@ -419,6 +417,44 @@
         let lastKnownOrderCount = -1;
         let adminSyncChannel = null;
         let mongoOrdersCache = [];
+
+        function formatOrderDateFallback(ord) {
+            if (ord && typeof ord.date === "string" && ord.date.trim()) {
+                return ord.date.trim();
+            }
+            if (ord && ord.createdAt) {
+                const parsed = new Date(ord.createdAt);
+                if (!isNaN(parsed.getTime())) {
+                    return parsed.toLocaleDateString();
+                }
+            }
+            return new Date().toLocaleDateString();
+        }
+
+        function normalizeOrderFields(ord, fallbackCustomerId, idxFallback) {
+            const existing = (ord && typeof ord === "object") ? ord : {};
+            const orderId = String(existing.id || ("ORD-SYNC-" + (fallbackCustomerId || "usr") + "-" + idxFallback));
+            const shippingObj = (existing.shipping && typeof existing.shipping === "object") ? existing.shipping : {};
+            const resolvedName = String(shippingObj.name || existing.customerName || existing.name || "").trim() || "Customer";
+            const resolvedPhone = String(shippingObj.phone || existing.customerPhone || existing.phone || "").trim() || "N/A";
+            const resolvedAddress = String(shippingObj.address || existing.address || "").trim() || "N/A";
+            const resolvedDate = formatOrderDateFallback(existing);
+
+            return {
+                ...existing,
+                id: orderId,
+                date: resolvedDate,
+                customerId: String(existing.customerId || fallbackCustomerId || ""),
+                customerName: resolvedName,
+                customerPhone: resolvedPhone,
+                shipping: {
+                    ...shippingObj,
+                    name: resolvedName,
+                    phone: resolvedPhone,
+                    address: resolvedAddress
+                }
+            };
+        }
 
         function openAdminSidebar() {
             const sidebar = document.getElementById("sidebar");
@@ -527,14 +563,14 @@
 
             function upsert(ord, fallbackCustomerId, idxFallback) {
                 if (!ord || typeof ord !== "object") return;
-                const orderId = String(ord.id || ("ORD-SYNC-" + (fallbackCustomerId || "usr") + "-" + idxFallback));
+                const normalizedIncoming = normalizeOrderFields(ord, fallbackCustomerId, idxFallback);
+                const orderId = normalizedIncoming.id;
                 const existing = map.get(orderId) || {};
-                const merged = {
-                    ...existing,
-                    ...ord,
-                    id: orderId,
-                    customerId: ord.customerId || existing.customerId || fallbackCustomerId || ""
-                };
+                const merged = normalizeOrderFields(
+                    { ...existing, ...normalizedIncoming },
+                    fallbackCustomerId,
+                    idxFallback
+                );
                 map.set(orderId, merged);
             }
 
@@ -594,7 +630,7 @@
                 const data = await res.json();
                 if (Array.isArray(data)) {
                     const prevCount = lastKnownOrderCount;
-                    mongoOrdersCache = data;
+                    mongoOrdersCache = data.map((o, i) => normalizeOrderFields(o, o.customerId, i));
                     syncAllOrdersBuckets();
                     const totalNow = collectAllOrdersFromStorage().length;
                     lastKnownOrderCount = totalNow;
@@ -940,7 +976,8 @@
             }
 
             let html = "";
-            filteredList.forEach((order, idx) => {
+            filteredList.forEach((rawOrder, idx) => {
+                const order = normalizeOrderFields(rawOrder, rawOrder.customerId, idx);
                 const currentStatus = order.status || "Confirmed";
                 const isOnline = (order.payment || "").toLowerCase() === "online";
                 const payStatus = order.paymentStatus || (isOnline ? "Paid" : "COD Pending");

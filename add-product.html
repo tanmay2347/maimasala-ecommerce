@@ -185,11 +185,33 @@
 
     <!-- JS Logic -->
     <script>
-        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
-        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
         const API_BASE_URL = window.MAIMASALA_API_BASE || "https://maimasala-ecommerce.onrender.com/api";
+        const DELETED_KEYS_STORAGE = "maimasalaDeletedProductKeys";
+        const SYNC_CHANNEL_NAME = "maimasala_orders_sync";
 
         let selectedProductImages = [];
+
+        function clearDeletedFlagForProductName(name) {
+            const clean = String(name || "").trim().toLowerCase();
+            if (!clean) return;
+            try {
+                const arr = JSON.parse(localStorage.getItem(DELETED_KEYS_STORAGE) || "[]");
+                if (Array.isArray(arr)) {
+                    const filtered = arr.filter(k => String(k) !== `name:${clean}`);
+                    localStorage.setItem(DELETED_KEYS_STORAGE, JSON.stringify(filtered));
+                }
+            } catch (e) {}
+        }
+
+        function broadcastProductsUpdated() {
+            try {
+                if (typeof BroadcastChannel !== "undefined") {
+                    const bc = new BroadcastChannel(SYNC_CHANNEL_NAME);
+                    bc.postMessage({ type: "PRODUCTS_UPDATED", at: Date.now() });
+                    bc.close();
+                }
+            } catch (e) {}
+        }
 
         async function saveProductToMongoDB(productPayload) {
             try {
@@ -301,6 +323,10 @@
                 reader.onerror = () => reject(new Error("Image file read nahi ho saki."));
                 reader.onload = function(event) {
                     const rawDataUrl = event.target.result;
+                    if (typeof rawDataUrl !== "string" || !rawDataUrl.startsWith("data:image/")) {
+                        reject(new Error("Valid image file select karein."));
+                        return;
+                    }
                     const img = new Image();
                     img.onload = function() {
                         try {
@@ -331,7 +357,7 @@
                             resolve(rawDataUrl);
                         }
                     };
-                    img.onerror = () => resolve(rawDataUrl);
+                    img.onerror = () => reject(new Error("Selected image corrupt ya invalid hai."));
                     img.src = rawDataUrl;
                 };
                 reader.readAsDataURL(file);
@@ -384,6 +410,8 @@
                         selectedProductImages = compressedList.filter(Boolean);
                         renderSelectedImagePreviews();
                     } catch (err) {
+                        selectedProductImages = [];
+                        renderSelectedImagePreviews();
                         alert("Image load karne me error aaya: " + (err && err.message ? err.message : err));
                     }
                 });
@@ -442,6 +470,7 @@
                         products = [];
                     }
 
+                    clearDeletedFlagForProductName(name);
                     products.push(newProduct);
 
                     const saved = safeSaveAdminProducts(products);
@@ -451,6 +480,7 @@
                         return;
                     }
 
+                    broadcastProductsUpdated();
                     await saveProductToMongoDB(newProduct);
 
                     alert("Product Added Successfully with Multiple Images & Box Details!");

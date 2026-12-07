@@ -141,11 +141,9 @@
     </footer>
 
     <script>
-        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
-        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
         const API_BASE_URL = window.MAIMASALA_API_BASE || "https://maimasala-ecommerce.onrender.com/api";
-
-        const BACKUP_KEYS = ["orders", "completedOrders", "adminProducts", "cart"];
+        const BACKUP_KEYS = ["orders", "completedOrders", "adminProducts", "cart", "maimasalaAllCustomerOrders"];
+        const BACKUP_CHANNEL = "maimasala_orders_sync";
 
         document.addEventListener("DOMContentLoaded", function () {
             if (localStorage.getItem("isAdminLoggedIn") !== "true") {
@@ -176,9 +174,45 @@
             }
         }
 
+        function collectScopedOrdersMap() {
+            const scoped = {};
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (!k) continue;
+                if (k.startsWith("orders__") || k.startsWith("completedOrders__")) {
+                    scoped[k] = safeParseArray(localStorage.getItem(k));
+                }
+            }
+            return scoped;
+        }
+
+        function countAllOrdersForSummary() {
+            const seen = new Set();
+            const all = [
+                ...safeParseArray(localStorage.getItem("maimasalaAllCustomerOrders")),
+                ...safeParseArray(localStorage.getItem("orders")),
+                ...safeParseArray(localStorage.getItem("completedOrders"))
+            ];
+            const scopedMap = collectScopedOrdersMap();
+            Object.values(scopedMap).forEach(arr => {
+                if (Array.isArray(arr)) all.push(...arr);
+            });
+
+            let active = 0;
+            let delivered = 0;
+            all.forEach((o, idx) => {
+                if (!o || typeof o !== "object") return;
+                const oid = String(o.id || ("ord-" + idx));
+                if (seen.has(oid)) return;
+                seen.add(oid);
+                if ((o.status || "").toLowerCase() === "delivered") delivered++;
+                else active++;
+            });
+            return { active, delivered };
+        }
+
         function renderStorageSummary() {
-            const orders = safeParseArray(localStorage.getItem("orders"));
-            const completed = safeParseArray(localStorage.getItem("completedOrders"));
+            const orderCounts = countAllOrdersForSummary();
             const products = safeParseArray(localStorage.getItem("adminProducts"));
             const cart = safeParseArray(localStorage.getItem("cart"));
 
@@ -186,8 +220,8 @@
             if (el) {
                 el.innerHTML = `
                     <b>Current Browser Storage:</b>
-                    Active Orders: <b>${orders.length}</b> •
-                    Delivered Orders: <b>${completed.length}</b> •
+                    Active Orders: <b>${orderCounts.active}</b> •
+                    Delivered Orders: <b>${orderCounts.delivered}</b> •
                     Admin Products: <b>${products.length}</b> •
                     Cart Items: <b>${cart.length}</b>
                 `;
@@ -198,8 +232,8 @@
             const remote = { orders: [], products: [] };
             try {
                 const [ordRes, prodRes] = await Promise.allSettled([
-                    fetch(`${API_BASE_URL}/orders`),
-                    fetch(`${API_BASE_URL}/products`)
+                    fetch(`${API_BASE_URL}/orders`, { cache: "no-store" }),
+                    fetch(`${API_BASE_URL}/products`, { cache: "no-store" })
                 ]);
                 if (ordRes.status === "fulfilled" && ordRes.value.ok) {
                     const ordData = await ordRes.value.json();
@@ -223,6 +257,7 @@
             BACKUP_KEYS.forEach(key => {
                 payload.data[key] = safeParseArray(localStorage.getItem(key));
             });
+            payload.data.scopedOrders = collectScopedOrdersMap();
 
             const remote = await fetchRemoteBackupData();
             payload.data.mongoOrders = remote.orders;
@@ -262,6 +297,16 @@
             } catch (err) {}
         }
 
+        function broadcastRestoreSync() {
+            try {
+                if (typeof BroadcastChannel !== "undefined") {
+                    const bc = new BroadcastChannel(BACKUP_CHANNEL);
+                    bc.postMessage({ type: "BACKUP_RESTORED", at: Date.now() });
+                    bc.close();
+                }
+            } catch (e) {}
+        }
+
         function restoreJsonBackup(event) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
@@ -288,10 +333,22 @@
                         }
                     });
 
+                    const scopedOrdersList = [];
+                    if (sourceData.scopedOrders && typeof sourceData.scopedOrders === "object") {
+                        Object.entries(sourceData.scopedOrders).forEach(([k, arr]) => {
+                            if (Array.isArray(arr)) {
+                                localStorage.setItem(k, JSON.stringify(arr));
+                                scopedOrdersList.push(...arr);
+                            }
+                        });
+                    }
+
                     const ordersToSync = [
                         ...(Array.isArray(sourceData.mongoOrders) ? sourceData.mongoOrders : []),
+                        ...(Array.isArray(sourceData.maimasalaAllCustomerOrders) ? sourceData.maimasalaAllCustomerOrders : []),
                         ...(Array.isArray(sourceData.orders) ? sourceData.orders : []),
-                        ...(Array.isArray(sourceData.completedOrders) ? sourceData.completedOrders : [])
+                        ...(Array.isArray(sourceData.completedOrders) ? sourceData.completedOrders : []),
+                        ...scopedOrdersList
                     ];
                     const productsToSync = [
                         ...(Array.isArray(sourceData.mongoProducts) ? sourceData.mongoProducts : []),
@@ -299,6 +356,7 @@
                     ];
 
                     await pushRestoredItemsToMongoDB(ordersToSync, productsToSync);
+                    broadcastRestoreSync();
 
                     renderStorageSummary();
                     alert("Backup successfully restore ho gaya hai!");

@@ -634,7 +634,7 @@
                 <!-- Product Details Card -->
                 <div class="checkout-card">
                     <div class="review-product-row">
-                        <img id="review-img" src="images/products/vola.png" alt="Product" class="review-product-img" onerror="this.src='images/logo.png'">
+                        <img id="review-img" src="images/products/vola.png" alt="Product" class="review-product-img" onerror="this.onerror=null;this.src='images/logo.png'">
                         <div class="review-product-meta">
                             <h3 id="checkout-product-name">Loading...</h3>
                             <p class="review-price-line" id="checkout-product-price">₹0</p>
@@ -796,9 +796,8 @@
 
     <!-- JS Logic -->
     <script>
-        // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
-        // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
         const API_BASE_URL = window.MAIMASALA_API_BASE || "https://maimasala-ecommerce.onrender.com/api";
+        const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
 
         const ACTIVE_REF_KEY = "maimasalaActiveRefCode";
         const REF_REGISTRY_KEY = "maimasalaReferralRegistry";
@@ -815,6 +814,7 @@
         let singleUnitPrice = 0;
         let singleMaxStock = 10;
         let singleBoxQty = 1;
+        let isOrderSubmitting = false;
         let checkoutSyncChannel = null;
 
         try {
@@ -822,6 +822,21 @@
                 checkoutSyncChannel = new BroadcastChannel(CHECKOUT_CHANNEL_NAME);
             }
         } catch (e) {}
+
+        function resolveCheckoutImgSrc(raw) {
+            if (typeof raw !== "string") return "images/logo.png";
+            const trimmed = raw.trim();
+            if (!trimmed || trimmed.toLowerCase().includes("fakepath")) return "images/logo.png";
+            if (
+                trimmed.startsWith("data:image/") ||
+                trimmed.startsWith("http://") ||
+                trimmed.startsWith("https://") ||
+                trimmed.startsWith("images/")
+            ) {
+                return trimmed;
+            }
+            return `${BACKEND_ORIGIN}/${trimmed.replace(/^\/+/, "")}`;
+        }
 
         async function saveOrderToMongoDB(orderPayload) {
             try {
@@ -833,6 +848,26 @@
             } catch (err) {
                 console.warn("MongoDB sync skipped:", err);
             }
+        }
+
+        async function syncUpdatedProductStockToMongoDB(prodObj) {
+            if (!prodObj || typeof prodObj !== "object") return;
+            try {
+                const identifier = prodObj._id || prodObj.id || prodObj.name || "";
+                if (identifier !== "") {
+                    const putRes = await fetch(`${API_BASE_URL}/products/${encodeURIComponent(String(identifier))}`, {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(prodObj)
+                    });
+                    if (putRes.ok) return;
+                }
+                await fetch(`${API_BASE_URL}/products`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(prodObj)
+                });
+            } catch (err) {}
         }
 
         function freeUpLocalStorageQuota() {
@@ -897,7 +932,7 @@
 
         function sanitizeOrderForStorage(orderObj) {
             const safeItems = (orderObj.items || []).map(item => {
-                const rawImg = item.image || item.img || "images/logo.png";
+                const rawImg = resolveCheckoutImgSrc(item.image || item.img || "images/logo.png");
                 const cleanImg = (typeof rawImg === "string" && rawImg.startsWith("data:") && rawImg.length > 20000)
                     ? "images/logo.png"
                     : rawImg;
@@ -1272,6 +1307,7 @@
             if (!Array.isArray(adminProducts) || adminProducts.length === 0) return;
 
             let updated = false;
+            const changedProducts = [];
             (items || []).forEach(orderedItem => {
                 const targetName = (orderedItem.name || "").trim().toLowerCase();
                 const qtyOrdered = Math.max(1, Number(orderedItem.qty) || 1);
@@ -1283,11 +1319,15 @@
                     const currentStock = Math.max(0, Number(adminProducts[prodIndex].stock) || 0);
                     adminProducts[prodIndex].stock = Math.max(0, currentStock - qtyOrdered);
                     updated = true;
+                    changedProducts.push(adminProducts[prodIndex]);
                 }
             });
 
             if (updated) {
                 safeLocalStorageSet("adminProducts", JSON.stringify(adminProducts));
+                changedProducts.forEach(p => {
+                    syncUpdatedProductStockToMongoDB(p);
+                });
             }
         }
 
@@ -1318,8 +1358,17 @@
         }
 
         async function submitFinalOrder() {
+            if (isOrderSubmitting) return;
+            isOrderSubmitting = true;
+            const placeBtn = document.getElementById("step-place-order-btn");
+            if (placeBtn) placeBtn.disabled = true;
+
             try {
-                if (!redirectToLoginIfUnauthenticated()) return;
+                if (!redirectToLoginIfUnauthenticated()) {
+                    isOrderSubmitting = false;
+                    if (placeBtn) placeBtn.disabled = false;
+                    return;
+                }
 
                 syncCheckoutTotalsUI();
 
@@ -1330,6 +1379,8 @@
                 const address = (document.getElementById("ship-address")?.value || "").trim();
 
                 if (!name || !phone || !address) {
+                    isOrderSubmitting = false;
+                    if (placeBtn) placeBtn.disabled = false;
                     handleBackClick();
                     alert("Kripya apna shipping address check karein.");
                     return;
@@ -1391,10 +1442,16 @@
 
                 const savedUserOrders = safeLocalStorageSet(ordersKey, JSON.stringify(orders.slice(0, 50)));
                 const mongoPayload = appendOrderToAdminFeed(newOrder);
+                try {
+                    sessionStorage.setItem("maimasalaLastPlacedOrderId", orderId);
+                } catch (e) {}
+
                 saveOrderToMongoDB(mongoPayload);
                 notifyOrderPlacedAcrossPages();
 
                 if (!savedUserOrders) {
+                    isOrderSubmitting = false;
+                    if (placeBtn) placeBtn.disabled = false;
                     alert("Browser storage full hai. Kripya purana extra data clear karein.");
                     return;
                 }
@@ -1403,12 +1460,17 @@
                     logPendingReferralOrder(orderId, activeRefCode, name);
                 }
 
+                checkoutItems = [];
+                itemsSubtotal = 0;
+                walletAmountApplied = 0;
+                checkoutTotal = 0;
+
                 const walletNote = walletAmountApplied > 0
                     ? ` (Wallet ₹${walletAmountApplied} used)`
                     : "";
                 const msg = paymentMethod === "Online"
-                    ? `Your online payment of ₹${checkoutTotal}${walletNote} was successful and order #${orderId} has been placed!`
-                    : `Your order has been placed! Bachi amount ₹${checkoutTotal}${walletNote} ${paymentMethod === "COD" ? "Cash on Delivery par pay karein." : "pay karein."}`;
+                    ? `Your online payment of ₹${newOrder.total}${walletNote} was successful and order #${orderId} has been placed!`
+                    : `Your order has been placed! Bachi amount ₹${newOrder.total}${walletNote} ${paymentMethod === "COD" ? "Cash on Delivery par pay karein." : "pay karein."}`;
 
                 const msgEl = document.getElementById("success-msg");
                 const modalEl = document.getElementById("success-modal");
@@ -1417,9 +1479,11 @@
                     modalEl.style.display = "flex";
                 } else {
                     alert("Order Placed Successfully!\n" + msg);
-                    window.location.href = "orders.html";
+                    window.location.assign("orders.html");
                 }
             } catch (err) {
+                isOrderSubmitting = false;
+                if (placeBtn) placeBtn.disabled = false;
                 alert("Order place karne me error aaya: " + (err && err.message ? err.message : err));
             }
         }
@@ -1428,9 +1492,9 @@
             const modalEl = document.getElementById("success-modal");
             if (modalEl) modalEl.style.display = "none";
             try {
-                window.location.href = "orders.html";
+                window.location.assign("orders.html");
             } catch (e) {
-                window.location.replace("orders.html");
+                window.location.href = "orders.html";
             }
         }
 
@@ -1477,7 +1541,7 @@
                     name: item.name,
                     price: Number(item.price),
                     qty: Number(item.qty) || 1,
-                    image: item.image || item.img || "images/logo.png"
+                    image: resolveCheckoutImgSrc(item.image || item.img || "images/logo.png")
                 }));
                 itemsSubtotal = checkoutItems.reduce((sum, item) => sum + (Number(item.price) * (Number(item.qty) || 1)), 0);
 
@@ -1507,9 +1571,10 @@
                     : 10;
                 singleBoxQty = 1;
 
-                const imgSrc = (productImage && !productImage.startsWith("data:"))
+                const rawImg = (productImage && !productImage.startsWith("data:"))
                     ? productImage
                     : ((matchedProd && matchedProd.image) || sessionTempImg || "images/logo.png");
+                const imgSrc = resolveCheckoutImgSrc(rawImg);
                 checkoutItems = [{ name: productName, price: singleUnitPrice, qty: singleBoxQty, image: imgSrc }];
                 itemsSubtotal = singleUnitPrice * singleBoxQty;
 

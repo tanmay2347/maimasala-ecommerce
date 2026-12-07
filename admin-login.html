@@ -36,7 +36,7 @@
         <p class="auth-redirect"><a href="index.html"><i class="fa-solid fa-arrow-left"></i> Back to Home</a></p>
     </div>
 
-   <!-- JS Script -->
+    <!-- JS Script -->
     <script>
         // Render par backend deploy hone ke baad neeche wali URL ko apni live URL se replace karein:
         // Example: const API_BASE_URL = "https://maimasala-backend.onrender.com/api";
@@ -45,19 +45,18 @@
         document.getElementById("admin-login-form").addEventListener("submit", function(e) {
             e.preventDefault();
 
-            const inputId = document.getElementById("admin-id").value.trim();
-            const inputPass = document.getElementById("admin-pass").value.trim();
+            const inputId = (document.getElementById("admin-id")?.value || "").trim();
+            const inputPass = (document.getElementById("admin-pass")?.value || "").trim();
 
             if (inputId === "maimasala" && inputPass === "admin@1122") {
                 localStorage.setItem("isAdminLoggedIn", "true");
                 alert("Admin Login Successful!");
-                window.location.href = "admin.html";
+                window.location.replace("admin.html");
             } else {
                 alert("Invalid Admin ID or Password! Please use ID: maimasala and Password: admin@1122");
             }
         });
     </script>
-<script src="js/auto-sync.js"></script>
-<script src="js/admin-bell.js"></script>
- </body>
+    <script src="js/auto-sync.js"></script>
+</body>
 </html>

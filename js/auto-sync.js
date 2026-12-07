@@ -1,13 +1,28 @@
 (function () {
     const SYNC_INTERVAL_MS = 3000;
-    const WATCHED_KEYS = ["adminProducts", "orders", "completedOrders"];
+    const WATCHED_KEYS = ["adminProducts", "orders", "completedOrders", "maimasalaAllCustomerOrders"];
+    const CHANNEL_NAME = "maimasala_orders_sync";
     let lastSnapshot = "";
     let isReloading = false;
 
+    function getScopedOrdersSnapshotPart() {
+        let part = "";
+        try {
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && (k.startsWith("orders__") || k.startsWith("completedOrders__"))) {
+                    part += k + ":" + (localStorage.getItem(k) || "[]") + "|";
+                }
+            }
+        } catch (e) {}
+        return part;
+    }
+
     function getSnapshot() {
-        return WATCHED_KEYS.map(function (key) {
+        const base = WATCHED_KEYS.map(function (key) {
             return localStorage.getItem(key) || "[]";
         }).join("||");
+        return base + "||" + getScopedOrdersSnapshotPart();
     }
 
     function isUserEditingForm() {
@@ -33,7 +48,14 @@
         }
 
         window.addEventListener("storage", function (e) {
-            if (e.key && WATCHED_KEYS.includes(e.key)) {
+            const key = e.key || "";
+            const isWatched =
+                WATCHED_KEYS.includes(key) ||
+                key.startsWith("orders__") ||
+                key.startsWith("completedOrders__") ||
+                key === "";
+
+            if (isWatched) {
                 const nextSnapshot = getSnapshot();
                 if (nextSnapshot !== lastSnapshot) {
                     lastSnapshot = nextSnapshot;
@@ -41,6 +63,20 @@
                 }
             }
         });
+
+        try {
+            if (typeof BroadcastChannel !== "undefined") {
+                const bc = new BroadcastChannel(CHANNEL_NAME);
+                bc.onmessage = function () {
+                    if (isReloading) return;
+                    const nextSnapshot = getSnapshot();
+                    if (nextSnapshot !== lastSnapshot) {
+                        lastSnapshot = nextSnapshot;
+                        triggerPageAutoRefresh();
+                    }
+                };
+            }
+        } catch (e) {}
 
         setInterval(function () {
             if (isReloading) return;
