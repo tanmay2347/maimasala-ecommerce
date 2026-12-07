@@ -2,6 +2,7 @@
     const ADMIN_FEED_KEY = "maimasalaAllCustomerOrders";
     const SEEN_IDS_KEY = "maimasalaAdminSeenOrderIds";
     const CHANNEL_NAME = "maimasala_orders_sync";
+    const API_BASE_URL = window.MAIMASALA_API_BASE || "https://maimasala-ecommerce.onrender.com/api";
 
     function safeParseArray(raw) {
         if (!raw) return [];
@@ -53,7 +54,6 @@
         const allOrders = collectAllAdminOrders();
         if (allOrders.length === 0) return 0;
 
-        // First-time baseline: agar seen key abhi tak bani hi nahi hai aur orders pehle se hain
         if (localStorage.getItem(SEEN_IDS_KEY) === null) {
             const initIds = allOrders.map(o => String(o.id));
             localStorage.setItem(SEEN_IDS_KEY, JSON.stringify(initIds));
@@ -90,6 +90,11 @@
                 background: #fee2e2;
                 border-color: #fca5a5;
                 color: #d9534f;
+            }
+            .mm-admin-bell-btn.has-unread {
+                background: #fef2f2;
+                border-color: #ef4444;
+                color: #dc2626;
             }
             .mm-admin-bell-btn.has-unread i {
                 color: #dc2626;
@@ -143,8 +148,18 @@
                 <i class="fa-solid fa-bell"></i>
                 <span class="mm-admin-bell-badge" id="mm-admin-bell-count">0</span>
             `;
-            bellLink.addEventListener("click", function() {
+            bellLink.addEventListener("click", function (e) {
                 markAllCurrentOrdersAsSeen();
+                if (typeof window.fetchMongoOrdersIntoCache === "function") {
+                    window.fetchMongoOrdersIntoCache();
+                }
+                if (typeof window.runLiveAutoRefreshCheck === "function") {
+                    window.runLiveAutoRefreshCheck(true);
+                }
+                if (isAdminOrdersPage()) {
+                    e.preventDefault();
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                }
             });
             navRight.insertBefore(bellLink, navRight.firstChild);
         }
@@ -168,6 +183,10 @@
         }
     }
 
+    window.updateBellBadgeUI = function () {
+        updateAdminBellBadgeUI(getUnreadNewOrderCount());
+    };
+
     function isAdminOrdersPage() {
         const path = (window.location.pathname || "").toLowerCase();
         return path.endsWith("/admin.html") || path === "admin.html";
@@ -177,29 +196,66 @@
         injectAdminBellStyles();
         ensureBellElementInNavbar();
 
-        // Agar admin abhi admin.html (orders page) dekh raha hai, toh red count hat kar 0 ho jayega
-        if (isAdminOrdersPage() && !document.hidden) {
-            markAllCurrentOrdersAsSeen();
-            return;
-        }
-
         const unread = getUnreadNewOrderCount();
         updateAdminBellBadgeUI(unread);
+
+        if (isAdminOrdersPage() && !document.hidden) {
+            if (typeof window.runLiveAutoRefreshCheck === "function") {
+                window.runLiveAutoRefreshCheck(false);
+            }
+        }
     }
 
-    document.addEventListener("DOMContentLoaded", function() {
+    async function pollBackendOrdersForBell() {
+        try {
+            const res = await fetch(`${API_BASE_URL}/orders`, { cache: "no-store" });
+            if (!res.ok) return;
+            const remoteOrders = await res.json();
+            if (!Array.isArray(remoteOrders)) return;
+
+            const currentFeed = safeParseArray(localStorage.getItem(ADMIN_FEED_KEY));
+            const map = new Map();
+            currentFeed.forEach((o, i) => {
+                if (o && typeof o === "object") map.set(String(o.id || ("LOC-" + i)), o);
+            });
+            remoteOrders.forEach((o, i) => {
+                if (o && typeof o === "object") {
+                    const id = String(o.id || ("REM-" + i));
+                    map.set(id, { ...(map.get(id) || {}), ...o, id });
+                }
+            });
+
+            const mergedList = Array.from(map.values());
+            const mergedJson = JSON.stringify(mergedList);
+            if (localStorage.getItem(ADMIN_FEED_KEY) !== mergedJson) {
+                localStorage.setItem(ADMIN_FEED_KEY, mergedJson);
+                if (typeof window.runLiveAutoRefreshCheck === "function") {
+                    window.runLiveAutoRefreshCheck(true);
+                }
+            }
+        } catch (err) {}
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
         syncBellState();
+        pollBackendOrdersForBell();
 
-        window.addEventListener("storage", function() {
+        window.addEventListener("maimasala:new-orders", function () {
             syncBellState();
         });
 
-        window.addEventListener("focus", function() {
+        window.addEventListener("storage", function () {
             syncBellState();
         });
 
-        document.addEventListener("visibilitychange", function() {
+        window.addEventListener("focus", function () {
+            pollBackendOrdersForBell();
+            syncBellState();
+        });
+
+        document.addEventListener("visibilitychange", function () {
             if (!document.hidden) {
+                pollBackendOrdersForBell();
                 syncBellState();
             }
         });
@@ -207,12 +263,16 @@
         try {
             if (typeof BroadcastChannel !== "undefined") {
                 const bc = new BroadcastChannel(CHANNEL_NAME);
-                bc.onmessage = function() {
+                bc.onmessage = function () {
+                    pollBackendOrdersForBell();
                     syncBellState();
                 };
             }
         } catch (e) {}
 
-        setInterval(syncBellState, 1000);
+        setInterval(function () {
+            pollBackendOrdersForBell();
+            syncBellState();
+        }, 2000);
     });
 })();

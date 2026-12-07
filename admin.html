@@ -416,6 +416,7 @@
         let selectedStatus = "ALL";
         let searchQuery = "";
         let lastOrdersSnapshot = "";
+        let lastKnownOrderCount = -1;
         let adminSyncChannel = null;
         let mongoOrdersCache = [];
 
@@ -577,14 +578,31 @@
             localStorage.setItem("completedOrders", JSON.stringify(completed));
         }
 
+        function notifyNewOrderDetected(totalCount) {
+            try {
+                window.dispatchEvent(new CustomEvent("maimasala:new-orders", { detail: { total: totalCount } }));
+            } catch (e) {}
+            if (typeof window.updateBellBadgeUI === "function") {
+                window.updateBellBadgeUI();
+            }
+        }
+
         async function fetchMongoOrdersIntoCache() {
             try {
-                const res = await fetch(`${API_BASE_URL}/orders`);
+                const res = await fetch(`${API_BASE_URL}/orders`, { cache: "no-store" });
                 if (!res.ok) return;
                 const data = await res.json();
                 if (Array.isArray(data)) {
+                    const prevCount = lastKnownOrderCount;
                     mongoOrdersCache = data;
                     syncAllOrdersBuckets();
+                    const totalNow = collectAllOrdersFromStorage().length;
+                    lastKnownOrderCount = totalNow;
+                    if (prevCount !== -1 && totalNow > prevCount) {
+                        notifyNewOrderDetected(totalNow);
+                    } else if (typeof window.updateBellBadgeUI === "function") {
+                        window.updateBellBadgeUI();
+                    }
                     lastOrdersSnapshot = getOrdersSnapshot();
                     refreshDashboard();
                 }
@@ -629,12 +647,23 @@
         function runLiveAutoRefreshCheck(forceRender) {
             const currentSnapshot = getOrdersSnapshot();
             if (forceRender || currentSnapshot !== lastOrdersSnapshot) {
+                const prevCount = lastKnownOrderCount;
                 lastOrdersSnapshot = currentSnapshot;
                 syncAllOrdersBuckets();
+                const totalNow = collectAllOrdersFromStorage().length;
+                lastKnownOrderCount = totalNow;
+                if (prevCount !== -1 && totalNow > prevCount) {
+                    notifyNewOrderDetected(totalNow);
+                } else if (typeof window.updateBellBadgeUI === "function") {
+                    window.updateBellBadgeUI();
+                }
                 lastOrdersSnapshot = getOrdersSnapshot();
                 refreshDashboard();
             }
         }
+
+        window.fetchMongoOrdersIntoCache = fetchMongoOrdersIntoCache;
+        window.runLiveAutoRefreshCheck = runLiveAutoRefreshCheck;
 
         function broadcastAdminOrderUpdate() {
             try {
@@ -652,6 +681,7 @@
             }
 
             setupAdminMenuControls();
+            lastKnownOrderCount = collectAllOrdersFromStorage().length;
             runLiveAutoRefreshCheck(true);
             fetchMongoOrdersIntoCache();
 
@@ -686,7 +716,7 @@
             setInterval(function() {
                 fetchMongoOrdersIntoCache();
                 runLiveAutoRefreshCheck(false);
-            }, 3000);
+            }, 2500);
         });
 
         function handleSearchOrFilterChange() {

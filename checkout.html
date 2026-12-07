@@ -1391,7 +1391,7 @@
 
                 const savedUserOrders = safeLocalStorageSet(ordersKey, JSON.stringify(orders.slice(0, 50)));
                 const mongoPayload = appendOrderToAdminFeed(newOrder);
-                await saveOrderToMongoDB(mongoPayload);
+                saveOrderToMongoDB(mongoPayload);
                 notifyOrderPlacedAcrossPages();
 
                 if (!savedUserOrders) {
@@ -1417,7 +1417,7 @@
                     modalEl.style.display = "flex";
                 } else {
                     alert("Order Placed Successfully!\n" + msg);
-                    window.location.replace("orders.html");
+                    window.location.href = "orders.html";
                 }
             } catch (err) {
                 alert("Order place karne me error aaya: " + (err && err.message ? err.message : err));
@@ -1425,7 +1425,13 @@
         }
 
         function closeSuccessModal() {
-            window.location.replace("orders.html");
+            const modalEl = document.getElementById("success-modal");
+            if (modalEl) modalEl.style.display = "none";
+            try {
+                window.location.href = "orders.html";
+            } catch (e) {
+                window.location.replace("orders.html");
+            }
         }
 
         document.addEventListener("DOMContentLoaded", function() {

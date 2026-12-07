@@ -178,6 +178,49 @@ app.post("/api/products", async (req, res) => {
   }
 });
 
+app.put("/api/products/:id", async (req, res) => {
+  try {
+    const rawId = decodeURIComponent(req.params.id || "");
+    const numId = Number(rawId);
+    const conditions = [{ id: rawId }, { name: rawId }];
+    if (!Number.isNaN(numId)) conditions.push({ id: numId });
+    if (/^[0-9a-fA-F]{24}$/.test(rawId)) conditions.push({ _id: rawId });
+
+    const bodyData = { ...(req.body || {}) };
+    delete bodyData._id;
+
+    const updated = await Product.findOneAndUpdate(
+      { $or: conditions },
+      { $set: bodyData },
+      { new: true }
+    );
+    if (!updated) {
+      return res.status(404).json({ error: "Product not found" });
+    }
+    res.json(updated);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete("/api/products/:id", async (req, res) => {
+  try {
+    const rawId = decodeURIComponent(req.params.id || "");
+    const numId = Number(rawId);
+    const conditions = [{ id: rawId }, { name: rawId }];
+    if (!Number.isNaN(numId)) conditions.push({ id: numId });
+    if (/^[0-9a-fA-F]{24}$/.test(rawId)) conditions.push({ _id: rawId });
+
+    const deleted = await Product.findOneAndDelete({ $or: conditions });
+    if (!deleted) {
+      return res.status(404).json({ error: "Product not found" });
+    }
+    res.json({ ok: true, deletedId: rawId });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get("/api/orders", async (req, res) => {
   try {
     const list = await Order.find().sort({ createdAt: -1 });
