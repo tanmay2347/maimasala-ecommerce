@@ -397,9 +397,6 @@
         </div>
     </div>
 
-    <!-- Footer -->
-     
-
     <!-- Admin JS Logic -->
     <script>
         const API_BASE_URL = window.MAIMASALA_API_BASE || "https://maimasala-ecommerce.onrender.com/api";
@@ -647,11 +644,18 @@
 
         async function patchOrderInMongoDB(orderId, fields) {
             try {
-                await fetch(`${API_BASE_URL}/orders/${encodeURIComponent(orderId)}`, {
+                const res = await fetch(`${API_BASE_URL}/orders/${encodeURIComponent(orderId)}`, {
                     method: "PATCH",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(fields)
                 });
+                if (res.ok) {
+                    const updatedDoc = await res.json().catch(() => null);
+                    if (updatedDoc && updatedDoc.id) {
+                        const norm = normalizeOrderFields(updatedDoc, updatedDoc.customerId, 0);
+                        mongoOrdersCache = mongoOrdersCache.map(o => (String(o.id) === String(norm.id) ? { ...o, ...norm } : o));
+                    }
+                }
             } catch (err) {}
         }
 
@@ -682,7 +686,6 @@
             const currentSnapshot = getOrdersSnapshot();
             if (forceRender || currentSnapshot !== lastOrdersSnapshot) {
                 const prevCount = lastKnownOrderCount;
-                lastOrdersSnapshot = currentSnapshot;
                 syncAllOrdersBuckets();
                 const totalNow = collectAllOrdersFromStorage().length;
                 lastKnownOrderCount = totalNow;
@@ -703,6 +706,13 @@
             try {
                 if (adminSyncChannel) {
                     adminSyncChannel.postMessage({ type: "ORDER_UPDATED", at: Date.now() });
+                }
+            } catch (e) {}
+            try {
+                if (typeof BroadcastChannel !== "undefined") {
+                    const bc = new BroadcastChannel(ADMIN_CHANNEL_NAME);
+                    bc.postMessage({ type: "ORDER_UPDATED", at: Date.now() });
+                    bc.close();
                 }
             } catch (e) {}
         }
@@ -771,42 +781,85 @@
             renderAdminOrders();
         }
 
+        function doesOrderMatchBucket(ord, bucketList) {
+            const targetId = String(ord.id || "");
+            const targetPhone = String((ord.shipping && ord.shipping.phone) || ord.customerPhone || "").replace(/\D/g, "");
+            const targetCid = String(ord.customerId || "").trim().toLowerCase();
+
+            return bucketList.some(item => {
+                if (!item || typeof item !== "object") return false;
+                if (String(item.id || "") === targetId) return true;
+                const itemPhone = String((item.shipping && item.shipping.phone) || item.customerPhone || "").replace(/\D/g, "");
+                const itemCid = String(item.customerId || "").trim().toLowerCase();
+                if (targetCid && itemCid && targetCid === itemCid && String(item.date || "") === String(ord.date || "")) return true;
+                if (targetPhone && itemPhone && targetPhone === itemPhone && String(item.date || "") === String(ord.date || "")) return true;
+                return false;
+            });
+        }
+
         function persistOrderMutationToUserAndFeed(updatedOrder, removeOrderId) {
             const feed = safeParseArray(localStorage.getItem(ADMIN_FEED_KEY));
+            const targetId = updatedOrder ? String(updatedOrder.id) : String(removeOrderId);
+
             const nextFeed = removeOrderId
-                ? feed.filter(o => String(o.id) !== String(removeOrderId))
-                : feed.map(o => (String(o.id) === String(updatedOrder.id) ? updatedOrder : o));
+                ? feed.filter(o => String(o.id) !== targetId)
+                : (feed.some(o => String(o.id) === targetId)
+                    ? feed.map(o => (String(o.id) === targetId ? { ...o, ...updatedOrder } : o))
+                    : [updatedOrder, ...feed]);
             localStorage.setItem(ADMIN_FEED_KEY, JSON.stringify(nextFeed));
 
             mongoOrdersCache = removeOrderId
-                ? mongoOrdersCache.filter(o => String(o.id) !== String(removeOrderId))
-                : mongoOrdersCache.map(o => (String(o.id) === String(updatedOrder.id) ? updatedOrder : o));
+                ? mongoOrdersCache.filter(o => String(o.id) !== targetId)
+                : (mongoOrdersCache.some(o => String(o.id) === targetId)
+                    ? mongoOrdersCache.map(o => (String(o.id) === targetId ? { ...o, ...updatedOrder } : o))
+                    : [updatedOrder, ...mongoOrdersCache]);
 
-            const targetId = updatedOrder ? String(updatedOrder.id) : String(removeOrderId);
             const customerId = updatedOrder && updatedOrder.customerId ? String(updatedOrder.customerId) : null;
+            const orderPhoneDigits = updatedOrder
+                ? String((updatedOrder.shipping && updatedOrder.shipping.phone) || updatedOrder.customerPhone || "").replace(/\D/g, "")
+                : "";
 
             for (let i = 0; i < localStorage.length; i++) {
                 const k = localStorage.key(i);
                 if (!k) continue;
-                const matchesCustomer = !customerId || k.endsWith("__" + customerId);
-                if (k.startsWith("orders__") && matchesCustomer) {
+
+                if (k.startsWith("orders__")) {
                     let list = safeParseArray(localStorage.getItem(k));
+                    const cidFromKey = k.replace("orders__", "");
+                    const isOwnerBucket = Boolean(
+                        (customerId && cidFromKey === customerId) ||
+                        (orderPhoneDigits && cidFromKey.includes(orderPhoneDigits)) ||
+                        (updatedOrder && doesOrderMatchBucket(updatedOrder, list))
+                    );
+
                     if (removeOrderId) {
                         list = list.filter(o => String(o.id) !== targetId);
-                    } else if ((updatedOrder.status || "").toLowerCase() === "delivered") {
-                        list = list.filter(o => String(o.id) !== targetId);
-                    } else {
-                        list = list.map(o => (String(o.id) === targetId ? updatedOrder : o));
+                    } else if (isOwnerBucket) {
+                        if ((updatedOrder.status || "").toLowerCase() === "delivered") {
+                            list = list.filter(o => String(o.id) !== targetId);
+                        } else {
+                            const exists = list.some(o => String(o.id) === targetId);
+                            list = exists
+                                ? list.map(o => (String(o.id) === targetId ? { ...o, ...updatedOrder } : o))
+                                : [updatedOrder, ...list];
+                        }
                     }
                     localStorage.setItem(k, JSON.stringify(list));
-                } else if (k.startsWith("completedOrders__") && matchesCustomer) {
+                } else if (k.startsWith("completedOrders__")) {
                     let compList = safeParseArray(localStorage.getItem(k));
+                    const cidFromKey = k.replace("completedOrders__", "");
+                    const isOwnerBucket = Boolean(
+                        (customerId && cidFromKey === customerId) ||
+                        (orderPhoneDigits && cidFromKey.includes(orderPhoneDigits)) ||
+                        (updatedOrder && doesOrderMatchBucket(updatedOrder, compList))
+                    );
+
                     if (removeOrderId) {
                         compList = compList.filter(o => String(o.id) !== targetId);
-                    } else if ((updatedOrder.status || "").toLowerCase() === "delivered") {
+                    } else if (isOwnerBucket && (updatedOrder.status || "").toLowerCase() === "delivered") {
                         const exists = compList.some(o => String(o.id) === targetId);
                         compList = exists
-                            ? compList.map(o => (String(o.id) === targetId ? updatedOrder : o))
+                            ? compList.map(o => (String(o.id) === targetId ? { ...o, ...updatedOrder } : o))
                             : [updatedOrder, ...compList];
                     }
                     localStorage.setItem(k, JSON.stringify(compList));
