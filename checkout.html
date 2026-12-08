@@ -1446,7 +1446,7 @@
                     sessionStorage.setItem("maimasalaLastPlacedOrderId", orderId);
                 } catch (e) {}
 
-                saveOrderToMongoDB(mongoPayload);
+                await saveOrderToMongoDB(mongoPayload);
                 notifyOrderPlacedAcrossPages();
 
                 if (!savedUserOrders) {
@@ -1460,13 +1460,14 @@
                     logPendingReferralOrder(orderId, activeRefCode, name);
                 }
 
+                const appliedWalletForMsg = walletAmountApplied;
                 checkoutItems = [];
                 itemsSubtotal = 0;
                 walletAmountApplied = 0;
                 checkoutTotal = 0;
 
-                const walletNote = walletAmountApplied > 0
-                    ? ` (Wallet ₹${walletAmountApplied} used)`
+                const walletNote = appliedWalletForMsg > 0
+                    ? ` (Wallet ₹${appliedWalletForMsg} used)`
                     : "";
                 const msg = paymentMethod === "Online"
                     ? `Your online payment of ₹${newOrder.total}${walletNote} was successful and order #${orderId} has been placed!`
@@ -1477,10 +1478,9 @@
                 if (msgEl) msgEl.textContent = msg;
                 if (modalEl) {
                     modalEl.style.display = "flex";
-                } else {
-                    alert("Order Placed Successfully!\n" + msg);
-                    window.location.assign("orders.html");
                 }
+                alert("Order Placed Successfully!\n" + msg);
+                window.location.replace("orders.html");
             } catch (err) {
                 isOrderSubmitting = false;
                 if (placeBtn) placeBtn.disabled = false;
@@ -1492,7 +1492,7 @@
             const modalEl = document.getElementById("success-modal");
             if (modalEl) modalEl.style.display = "none";
             try {
-                window.location.assign("orders.html");
+                window.location.replace("orders.html");
             } catch (e) {
                 window.location.href = "orders.html";
             }

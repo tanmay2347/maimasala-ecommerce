@@ -80,8 +80,6 @@
         <div id="orders-list-container"></div>
     </div>
 
-     
-
     <script src="js/main.js"></script>
     <script src="js/cart.js"></script>
     <script>
@@ -186,6 +184,35 @@
             ].join("||");
         }
 
+        function orderBelongsToCurrentUser(ord, scopeId, currentUser) {
+            if (!ord || typeof ord !== "object" || !scopeId) return false;
+            const cleanUserPhone = String((currentUser && currentUser.phone) || "").replace(/\D/g, "");
+            const cleanUserEmail = String((currentUser && currentUser.email) || "").trim().toLowerCase();
+            const cleanUserName = String((currentUser && currentUser.name) || "").trim().toLowerCase();
+
+            const ordCid = String(ord.customerId || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+            if (ordCid && (ordCid === scopeId || (cleanUserPhone && ordCid.includes(cleanUserPhone)))) {
+                return true;
+            }
+
+            const ordPhone = String((ord.shipping && ord.shipping.phone) || ord.customerPhone || "").replace(/\D/g, "");
+            if (cleanUserPhone && ordPhone && cleanUserPhone === ordPhone) {
+                return true;
+            }
+
+            const ordEmail = String((ord.shipping && ord.shipping.email) || ord.customerEmail || "").trim().toLowerCase();
+            if (cleanUserEmail && ordEmail && cleanUserEmail === ordEmail) {
+                return true;
+            }
+
+            const ordName = String((ord.shipping && ord.shipping.name) || ord.customerName || "").trim().toLowerCase();
+            if (!ordCid && !ordPhone && cleanUserName && ordName && cleanUserName === ordName) {
+                return true;
+            }
+
+            return false;
+        }
+
         async function fetchOrdersFromMongoDB() {
             const scopeId = getActiveUserScopeId();
             if (!scopeId) return;
@@ -203,13 +230,7 @@
                 const allRemote = await res.json();
                 if (!Array.isArray(allRemote)) return;
 
-                const cleanUserPhone = String((currentUser && currentUser.phone) || "").replace(/\D/g, "");
-                const mine = allRemote.filter(o => {
-                    if (!o || typeof o !== "object") return false;
-                    if (o.customerId && String(o.customerId) === scopeId) return true;
-                    const ordPhone = String((o.shipping && o.shipping.phone) || o.customerPhone || "").replace(/\D/g, "");
-                    return cleanUserPhone && ordPhone && cleanUserPhone === ordPhone;
-                });
+                const mine = allRemote.filter(o => orderBelongsToCurrentUser(o, scopeId, currentUser));
 
                 const remoteIds = new Set(mine.map(o => String(o.id || "")));
                 const localOnly = mongoUserOrdersCache.filter(o => o && o.id && !remoteIds.has(String(o.id)));
@@ -240,6 +261,13 @@
             const completedKey = uKey("completedOrders");
             if (!scopeId || !ordersKey || !completedKey) return;
 
+            let currentUser = null;
+            try {
+                currentUser = JSON.parse(localStorage.getItem("currentUser"));
+            } catch (e) {
+                currentUser = null;
+            }
+
             let activeList = [];
             let completedList = [];
             try {
@@ -257,9 +285,9 @@
                 feed = [];
             }
 
-            const localFeedOrders = feed.filter(o => o && o.id && (!o.customerId || o.customerId === scopeId));
-            const combinedFeed = [...activeList, ...mongoUserOrdersCache, ...localFeedOrders];
-            if (combinedFeed.length === 0 && completedList.length === 0) return;
+            const localFeedOrders = feed.filter(o => o && o.id && orderBelongsToCurrentUser(o, scopeId, currentUser));
+            const combinedFeed = [...activeList, ...completedList, ...mongoUserOrdersCache, ...localFeedOrders];
+            if (combinedFeed.length === 0) return;
 
             const feedMap = new Map();
             combinedFeed.forEach(o => {
@@ -269,41 +297,27 @@
                 }
             });
 
-            const knownIds = new Set([
-                ...activeList.map(o => String(o.id)),
-                ...completedList.map(o => String(o.id))
-            ]);
+            const stillActive = [];
+            const nextCompleted = [];
+            const processedIds = new Set();
+
+            function pushByStatus(mergedOrder) {
+                const oid = String(mergedOrder.id);
+                if (processedIds.has(oid)) return;
+                processedIds.add(oid);
+                if ((mergedOrder.status || "").toLowerCase() === "delivered") {
+                    nextCompleted.unshift(mergedOrder);
+                } else {
+                    stillActive.unshift(mergedOrder);
+                }
+            }
 
             feedMap.forEach((ord, oid) => {
-                if (!knownIds.has(oid)) {
-                    if ((ord.status || "").toLowerCase() === "delivered") {
-                        completedList.unshift(ord);
-                    } else {
-                        activeList.unshift(ord);
-                    }
-                }
-            });
-
-            const stillActive = [];
-            activeList.forEach(ord => {
-                const latest = feedMap.get(String(ord.id));
-                const merged = latest ? { ...ord, ...latest } : ord;
-                if ((merged.status || "").toLowerCase() === "delivered") {
-                    if (!completedList.some(c => String(c.id) === String(merged.id))) {
-                        completedList.unshift(merged);
-                    }
-                } else {
-                    stillActive.push(merged);
-                }
-            });
-
-            completedList = completedList.map(ord => {
-                const latest = feedMap.get(String(ord.id));
-                return latest ? { ...ord, ...latest } : ord;
+                pushByStatus({ ...ord, id: oid });
             });
 
             localStorage.setItem(ordersKey, JSON.stringify(stillActive));
-            localStorage.setItem(completedKey, JSON.stringify(completedList));
+            localStorage.setItem(completedKey, JSON.stringify(nextCompleted));
         }
 
         function updateOrderInAdminFeed(orderId, patchObj) {
